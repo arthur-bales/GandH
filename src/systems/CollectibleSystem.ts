@@ -1,9 +1,13 @@
 import Phaser from 'phaser';
 import { bus, EV } from '../core/events';
-import type { Character } from '../characters/Character';
 import type { Biscuit } from '../objects/Biscuit';
 
-/** Biscuit pickup for any character + counter. */
+/** Anything that picks biscuits up: a character, the van… (its collision box). */
+export interface Collector {
+  body: { x: number; y: number; width: number; height: number };
+}
+
+/** Biscuit pickup for any character (or vehicle) + counter. */
 export class CollectibleSystem {
   collected = 0;
   private tmpA = new Phaser.Geom.Rectangle();
@@ -13,7 +17,7 @@ export class CollectibleSystem {
     bus.emit(EV.biscuitsChanged, this.collected, this.total);
   }
 
-  update(characters: Character[]): void {
+  update(characters: Collector[]): void {
     for (const b of this.biscuits) {
       if (b.collected || b.hidden || !b.active) continue;
       this.tmpB.setTo(b.body.x, b.body.y, b.body.width, b.body.height);
@@ -26,6 +30,14 @@ export class CollectibleSystem {
         }
       }
     }
+  }
+
+  /** Takes biscuits back (e.g. a fine); the total is unchanged. Returns how many were lost. */
+  lose(n: number): number {
+    const lost = Math.min(n, this.collected);
+    this.collected -= lost;
+    bus.emit(EV.biscuitsChanged, this.collected, this.total);
+    return lost;
   }
 
   hiddenNear(x: number, y: number, radius: number): Biscuit[] {

@@ -41,6 +41,7 @@ export const forest2: LevelDefinition = {
     outro: ['Harley et Georges ont retrouvé le Trafic.'],
   },
   exitVehicle: { key: 'trafic', x: 8900, y: G, scale: 0.62 },
+  next: 'road3',
 
   platforms: [
     // --- 1 + 2 + 3 (one floor up to the gorge) ---

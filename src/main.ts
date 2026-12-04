@@ -7,6 +7,8 @@ import { TitleScene } from './scenes/TitleScene';
 import { GameScene } from './scenes/GameScene';
 import { UIScene } from './scenes/UIScene';
 import { AnimViewerScene } from './scenes/AnimViewerScene';
+import { DriveScene } from './scenes/DriveScene';
+import { DrivingHUD } from './scenes/DrivingHUD';
 
 /** Logical width that matches the window ratio, so the canvas fills the screen. */
 function widthForWindow(): number {
@@ -46,7 +48,7 @@ void loadFonts().then(() => {
     },
     input: { activePointers: 5 },
     fps: { target: 60 },
-    scene: [BootScene, TitleScene, GameScene, UIScene, AnimViewerScene],
+    scene: [BootScene, TitleScene, GameScene, UIScene, AnimViewerScene, DriveScene, DrivingHUD],
   });
 
   // handy for tests / debugging from the browser console

@@ -3,7 +3,7 @@ import { DEBUG } from '../config/gameConfig';
 import { bus, EV } from '../core/events';
 import { InputManager, NO_INPUT } from '../input/InputManager';
 import { VirtualInput } from '../input/VirtualInput';
-import { FIRST_LEVEL, LEVELS } from '../levels';
+import { FIRST_LEVEL, LEVELS, sceneForLevel } from '../levels';
 import { LevelLoader, type BuiltLevel } from '../levels/LevelLoader';
 import { Human } from '../characters/Human';
 import { Dog } from '../characters/Dog';
@@ -405,6 +405,12 @@ export class GameScene extends Phaser.Scene {
 
   /** Switches to another level (end screen's "Niveau suivant"). */
   startLevel(id: string): void {
+    if (sceneForLevel(id) === 'Drive') {
+      // a driving level: its own scene and HUD
+      this.scene.stop('UI');
+      this.scene.start('Drive', { levelId: id });
+      return;
+    }
     this.scene.restart({ levelId: id });
   }
 

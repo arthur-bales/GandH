@@ -7,7 +7,7 @@ import Phaser from 'phaser';
  * key `sfx_<name>` (e.g. `sfx_bark`): it is played instead of the synth.
  * Music will be a separate system.
  */
-export type SfxName = 'biscuit' | 'jump' | 'bounce' | 'dig' | 'bark' | 'engine';
+export type SfxName = 'biscuit' | 'jump' | 'bounce' | 'dig' | 'bark' | 'engine' | 'bonk' | 'land' | 'skid' | 'honk' | 'flash';
 
 interface PlayOptions {
   /** Pitch multiplier (e.g. the human jumps lower than the dog). */
@@ -131,6 +131,35 @@ const SYNTH: Record<SfxName, (ctx: AudioContext, p: number, v: number) => void> 
     tone(ctx, { type: 'sawtooth', f0: 48, f1: 95, dur: 1.6, vol: 0.5, at: 0.3, band: { freq: 260, q: 1.4 } }, p, v);
     tone(ctx, { type: 'square', f0: 24, f1: 48, dur: 1.6, vol: 0.22, at: 0.3 }, p, v);
   },
+  // cartoon collision: dull thump + springy "boing" going up
+  bonk: (ctx, p, v) => {
+    noise(ctx, 0, 0.09, 0.6 * v, 700, 0.9);
+    tone(ctx, { type: 'sine', f0: 160, f1: 60, dur: 0.16, vol: 0.8 }, p, v);
+    tone(ctx, { type: 'triangle', f0: 260, f1: 980, dur: 0.32, vol: 0.45, at: 0.05 }, p, v);
+    tone(ctx, { type: 'square', f0: 520, f1: 1960, dur: 0.22, vol: 0.12, at: 0.05 }, p, v);
+  },
+  // van landing / bumping into something: suspension thud
+  land: (ctx, p, v) => {
+    noise(ctx, 0, 0.12, 0.5 * v, 400, 0.8);
+    tone(ctx, { type: 'sine', f0: 110, f1: 45, dur: 0.2, vol: 0.7 }, p, v);
+  },
+  // tyres screeching (short, retriggered while braking)
+  skid: (ctx, p, v) => {
+    tone(ctx, { type: 'sawtooth', f0: 1250, f1: 1100, dur: 0.12, vol: 0.12, band: { freq: 2200, q: 6 } }, p, v);
+    noise(ctx, 0, 0.12, 0.18 * v, 3200, 3);
+  },
+  // two-tone van horn ("tuut-tuut")
+  honk: (ctx, p, v) => {
+    for (const at of [0, 0.2]) {
+      tone(ctx, { type: 'square', f0: 392, dur: 0.16, vol: 0.32, at, band: { freq: 900, q: 1.2 } }, p, v);
+      tone(ctx, { type: 'square', f0: 494, dur: 0.16, vol: 0.28, at, band: { freq: 900, q: 1.2 } }, p, v);
+    }
+  },
+  // speed camera: camera click + whine
+  flash: (ctx, p, v) => {
+    noise(ctx, 0, 0.05, 0.5 * v, 5000, 1);
+    tone(ctx, { type: 'sine', f0: 2400, f1: 900, dur: 0.4, vol: 0.25, at: 0.04 }, p, v);
+  },
   // "ouaf": voiced growl through a band-pass + a short breath of noise
   bark: (ctx, p, v) => {
     noise(ctx, 0, 0.05, 0.4 * v, 2500, 0.8);
@@ -158,7 +187,7 @@ export const Sfx = {
     if (log.length > 60) log.shift();
     if (muted) return;
     const now = performance.now();
-    if (now - (lastPlayed.get(name) ?? -1e9) < 45) return; // never stack the same sound within a frame or two
+    if (now - (lastPlayed.get(name) ?? -1e9) < (name === 'skid' ? 110 : 45)) return; // never stack the same sound within a frame or two
     lastPlayed.set(name, now);
 
     const volume = opts.volume ?? 1;

@@ -180,7 +180,7 @@ function check(name, ok, info = '') {
   await page.waitForFunction(() => window.__game && window.__game.scene.isActive('Title'), null, { timeout: 20000 });
   await page.waitForTimeout(1800);
   const lvl = await G_(() => window.__game.scene.getScene('Title').children.list.filter((o) => o.getData && o.getData('level')).map((o) => o.getData('level')));
-  check('title shows the level buttons', lvl.join(',') === 'forest1,forest2', lvl.join(','));
+  check('title shows the level buttons', lvl.join(',') === 'forest1,forest2,road3', lvl.join(','));
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__game.scene.getScene('Game')?.chars, null, { timeout: 20000 });
   check('JOUER continues at the last unlocked level', (await G_(() => window.__game.scene.getScene('Game').level.def.id)) === 'forest2');

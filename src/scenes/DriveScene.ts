@@ -1,0 +1,338 @@
+import Phaser from 'phaser';
+import { bus, EV } from '../core/events';
+import { DRIVING, KMH } from '../config/driving';
+import { FONT, GAME_HEIGHT } from '../config/gameConfig';
+import { CHARACTERS, type CharacterId } from '../config/characters';
+import { SPRITE_MANIFESTS, animKey, textureKey } from '../config/animations';
+import { registerCharacterAnimations } from '../characters/animationRegistry';
+import { DRIVING_LEVELS, sceneForLevel } from '../levels';
+import type { DrivingLevelDefinition } from '../levels/types';
+import { Biscuit } from '../objects/Biscuit';
+import { CollectibleSystem } from '../systems/CollectibleSystem';
+import { Progress } from '../core/Progress';
+import { Sfx } from '../audio/Sfx';
+import { RoadManager, ROAD_LAYOUT, DRIVE_DEPTH } from '../driving/RoadManager';
+import { VehicleController } from '../driving/VehicleController';
+import { EnemyManager } from '../driving/EnemyManager';
+import { DrivingInput, NO_DRIVE, VirtualPedals } from '../driving/DrivingInput';
+import { EngineSound } from '../driving/EngineSound';
+
+const MAX_DT = 1 / 30;
+
+export interface DriveResult {
+  collected: number;
+  total: number;
+  time: number;
+  knocked: number;
+  enemies: number;
+  flashed: number;
+  title: string;
+  lines: string[];
+  next?: string;
+}
+
+type Phase = 'intro' | 'drive' | 'arrival' | 'done';
+
+/**
+ * A driving level (level 3: the road home). The van is the player; the scene
+ * wires the reusable driving systems together (road, vehicle, protesters,
+ * biscuits) and runs the story beats (departure dialog, hints, arrival at the house).
+ * Independent from GameScene: the platformer engine is not involved.
+ */
+export class DriveScene extends Phaser.Scene {
+  def!: DrivingLevelDefinition;
+  road!: RoadManager;
+  van!: VehicleController;
+  enemies!: EnemyManager;
+  collectibles!: CollectibleSystem;
+  private input2!: DrivingInput;
+  private engine!: EngineSound;
+  private speedLines!: Phaser.GameObjects.Graphics;
+  private streaks: { x: number; y: number; len: number; v: number }[] = [];
+  phase: Phase = 'intro';
+  private levelId = '';
+  private startTime = 0;
+  private hornCooldown = 0;
+  private hintsShown = new Set<number>();
+  private zoneFlashed = new Set<number>();
+  private currentLimit: number | null = null;
+  flashed = 0;
+  /** Game time spent in this level (s), as the simulation sees it. */
+  simTime = 0;
+  private introTimers: Phaser.Time.TimerEvent[] = [];
+  /** Shown once per level start (not again when the HUD is rebuilt). */
+  introShown = false;
+
+  constructor() {
+    super('Drive');
+  }
+
+  init(data: { levelId?: string }): void {
+    this.levelId = data.levelId ?? 'road3';
+    this.phase = 'intro';
+    this.hornCooldown = 0;
+    this.hintsShown = new Set();
+    this.zoneFlashed = new Set();
+    this.currentLimit = null;
+    this.flashed = 0;
+    this.simTime = 0;
+    this.introTimers = [];
+    this.introShown = false;
+    this.streaks = [];
+  }
+
+  create(): void {
+    const def = DRIVING_LEVELS[this.levelId];
+    if (!def) throw new Error(`Unknown driving level "${this.levelId}"`);
+    this.def = def;
+    this.cameras.main.fadeIn(400, 43, 35, 64);
+    this.cameras.main.setBounds(0, 0, def.width, GAME_HEIGHT);
+    this.cameras.main.setRoundPixels(true);
+
+    this.road = new RoadManager(this, def);
+    this.van = new VehicleController(this, def.startX, this.road);
+    this.enemies = new EnemyManager(this, def.enemies, ROAD_LAYOUT.laneY + 2);
+    const biscuits = def.biscuits.map((b) => new Biscuit(this, b.x, ROAD_LAYOUT.laneY - (b.lift ?? this.road.rise(b.x) + (b.h ?? 70))).setDepth(DRIVE_DEPTH.biscuits));
+    this.collectibles = new CollectibleSystem(biscuits, biscuits.length);
+    this.input2 = new DrivingInput(this);
+    this.engine = new EngineSound(this);
+    this.speedLines = this.add.graphics().setScrollFactor(0).setDepth(DRIVE_DEPTH.effects + 5);
+
+    this.enemies.onKnockOver = () => bus.emit(EV.knockedChanged, this.enemies.knocked, this.enemies.total);
+    this.enemies.onTooSlow = () => bus.emit(EV.toast, "Trop lent ! Prends de l'élan !");
+
+    this.cameras.main.scrollX = this.cameraTarget();
+    this.road.update(this.cameras.main, 0);
+
+    const onResize = (size: Phaser.Structs.Size) => this.road.resize(size.width);
+    this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, onResize);
+      VirtualPedals.reset();
+    });
+
+    VirtualPedals.reset();
+    this.startTime = this.time.now;
+    if (this.scene.isActive('DriveUI')) this.scene.stop('DriveUI');
+    this.scene.launch('DriveUI');
+    bus.emit(EV.levelReady, def.name);
+    bus.emit(EV.biscuitsChanged, 0, this.collectibles.total);
+    bus.emit(EV.knockedChanged, 0, this.enemies.total);
+    this.playIntro();
+  }
+
+  // ------------------------------------------------------------------ story
+  /** Departure: Georges and Harley speak, the controls are shown, then the player drives. */
+  private playIntro(): void {
+    this.introShown = true;
+    const lines = this.def.story.dialog;
+    let t = 700;
+    lines.forEach((l) => {
+      this.introTimers.push(
+        this.time.delayedCall(t, () => {
+          bus.emit(EV.dialog, l.who, l.text);
+          if (l.who === 'dog') Sfx.play(this, 'bark');
+        }),
+      );
+      t += l.who === 'dog' ? 1500 : 2600;
+    });
+    this.introTimers.push(this.time.delayedCall(t, () => this.startDriving()));
+  }
+
+  /** Hands the wheel to the player (end of the intro, or skipped with the throttle). */
+  private startDriving(): void {
+    if (this.phase !== 'intro') return;
+    this.introTimers.forEach((e) => e.remove());
+    this.phase = 'drive';
+    this.van.controlsEnabled = true;
+    bus.emit(EV.dialog, null, '');
+    bus.emit(EV.driveControls, true);
+    Sfx.play(this, 'engine', { volume: 0.6 });
+  }
+
+  // ------------------------------------------------------------------ frame
+  update(_time: number, delta: number): void {
+    const dt = Math.min(delta / 1000, MAX_DT);
+    this.simTime += delta / 1000;
+    const input = this.phase === 'drive' ? this.input2.read() : (this.input2.read(), NO_DRIVE);
+    const raw = this.phase === 'intro' ? this.input2.anyKeyDown || VirtualPedals.throttle : false;
+    if (raw && this.time.now - this.startTime > 1200) this.startDriving();
+
+    if (input.hornPressed) this.honk();
+    this.hornCooldown -= dt;
+    if (this.phase === 'drive' && input.throttle && this.van.speed > 60) bus.emit(EV.driveControls, false);
+
+    this.van.update(input, dt);
+    this.enemies.update(dt, this.van, this.cameras.main);
+    this.collectibles.update([this.van]);
+    this.updateHints();
+    this.updateSpeedZones();
+    this.updateCamera(dt);
+    this.road.update(this.cameras.main, dt);
+    this.drawSpeedLines(dt);
+    this.engine.update(this.van.speed / DRIVING.vehicle.maxSpeed, this.van.throttle, this.phase !== 'done' || this.van.speed > 5);
+
+    if (this.phase === 'drive' && this.van.x >= this.def.arrivalX) this.arrive();
+  }
+
+  private cameraTarget(): number {
+    const C = DRIVING.camera;
+    const t = Phaser.Math.Clamp(this.van.speed / DRIVING.vehicle.maxSpeed, 0, 1);
+    const anchor = Phaser.Math.Linear(C.anchorSlow, C.anchorFast, t);
+    const cam = this.cameras.main;
+    // arrival: frame the van and the house together
+    const focus = this.phase === 'arrival' || this.phase === 'done' ? Phaser.Math.Linear(this.van.x, this.road.house.x, 0.45) - cam.width * 0.5 : this.van.x - cam.width * anchor;
+    return Phaser.Math.Clamp(focus, 0, this.def.width - cam.width);
+  }
+
+  private updateCamera(dt: number): void {
+    const cam = this.cameras.main;
+    const k = 1 - Math.exp(-DRIVING.camera.lerp * dt);
+    cam.scrollX += (this.cameraTarget() - cam.scrollX) * k;
+  }
+
+  /** White streaks across the screen at high speed. */
+  private drawSpeedLines(dt: number): void {
+    const g = this.speedLines;
+    g.clear();
+    const t = (this.van.speed / DRIVING.vehicle.maxSpeed - 0.55) / 0.45;
+    if (t <= 0 && this.streaks.length === 0) return;
+    const W = this.scale.width;
+    if (t > 0 && Math.random() < t * 0.9) this.streaks.push({ x: W + 20, y: Phaser.Math.Between(60, 470), len: Phaser.Math.Between(60, 180), v: Phaser.Math.Between(1500, 2600) });
+    for (const s of this.streaks) {
+      s.x -= s.v * dt;
+      g.lineStyle(2, 0xffffff, 0.35 * Math.max(0.2, t)).lineBetween(s.x, s.y, s.x + s.len, s.y);
+    }
+    this.streaks = this.streaks.filter((s) => s.x + s.len > 0);
+  }
+
+  private updateHints(): void {
+    this.def.hints.forEach((h, i) => {
+      if (this.hintsShown.has(i) || this.van.x < h.x || this.phase !== 'drive') return;
+      this.hintsShown.add(i);
+      bus.emit(EV.toast, h.text);
+    });
+  }
+
+  /** Speed cameras: over the limit inside a zone = flashed once, the fine costs biscuits. */
+  private updateSpeedZones(): void {
+    let limit: number | null = null;
+    this.def.speedZones.forEach((z, i) => {
+      if (this.van.x < z.x0 || this.van.x > z.x1) return;
+      limit = z.limit;
+      if (this.phase !== 'drive' || this.zoneFlashed.has(i) || KMH(this.van.speed) <= z.limit + 2) return;
+      this.zoneFlashed.add(i);
+      this.flashed++;
+      this.cameras.main.flash(260, 255, 255, 255);
+      Sfx.play(this, 'flash');
+      const lost = this.collectibles.lose(z.fine);
+      bus.emit(EV.toast, lost > 0 ? `Flashé ! Amende : −${lost} biscuit${lost > 1 ? 's' : ''}` : 'Flashé ! (pas de biscuit à payer…)');
+    });
+    if (limit !== this.currentLimit) {
+      this.currentLimit = limit;
+      bus.emit(EV.speedLimit, limit);
+    }
+  }
+
+  /** Horn (Space / button): protesters right in front jump and freeze; Harley joins in. */
+  private honk(): void {
+    if (this.hornCooldown > 0 || this.phase !== 'drive') return;
+    this.hornCooldown = DRIVING.horn.cooldown;
+    Sfx.play(this, 'honk');
+    this.time.delayedCall(260, () => Sfx.play(this, 'bark'));
+    const t = this.add
+      .text(this.van.front + 20, this.van.y - 150, 'TUUT ! TUUT !', { fontFamily: FONT, fontSize: '26px', fontStyle: 'bold', color: '#ffe066', stroke: '#2b2340', strokeThickness: 6 })
+      .setOrigin(0.5)
+      .setDepth(DRIVE_DEPTH.effects);
+    this.tweens.add({ targets: t, x: t.x + 60, y: t.y - 20, alpha: 0, scale: 1.2, duration: 800, onComplete: () => t.destroy() });
+    for (const e of this.enemies.ahead(this.van, DRIVING.horn.reach)) e.scare(DRIVING.horn.freeze);
+  }
+
+  // ------------------------------------------------------------------ arrival
+  private arrive(): void {
+    this.phase = 'arrival';
+    bus.emit(EV.driveControls, false);
+    bus.emit(EV.speedLimit, null);
+    VirtualPedals.reset();
+    this.van.driveTo(this.def.house.stopX, () => this.atHome());
+  }
+
+  /** The van has stopped in front of the house: Georges and Harley get out and go in. */
+  private atHome(): void {
+    this.phase = 'done';
+    const time = (this.time.now - this.startTime) / 1000;
+    const def = this.def;
+    Progress.complete(def.id, { biscuits: this.collectibles.collected, total: this.collectibles.total, time, enemies: this.enemies.knocked }, def.next);
+    bus.emit(EV.toast, def.story.outroTitle);
+    Sfx.play(this, 'land', { volume: 0.4 }); // door
+    const door = this.road.door;
+    const vw = this.van.displayWidth;
+    const out: [CharacterId, number, number][] = [
+      ['human', this.van.x + vw * 0.22, 0],
+      ['dog', this.van.x - vw * 0.05, 350],
+    ];
+    for (const [id, x, delay] of out) {
+      const tex = textureKey(id, 'run');
+      if (!this.textures.exists(tex)) continue; // assets missing: the van alone arrives
+      registerCharacterAnimations(this, id);
+      const m = SPRITE_MANIFESTS[id];
+      const sc = CHARACTERS[id].displayScale;
+      const c = this.add.sprite(x, ROAD_LAYOUT.laneY - 2, textureKey(id, 'idle'), 0).setOrigin(m.anchor.x, m.anchor.y).setScale(sc).setDepth(DRIVE_DEPTH.vehicle + 1).setAlpha(0);
+      this.time.delayedCall(500 + delay, () => {
+        c.setAlpha(1).play(animKey(id, 'run'));
+        c.setFlipX(door.x < c.x);
+        this.tweens.add({
+          targets: c,
+          x: door.x + (id === 'dog' ? 26 : -18),
+          y: door.y,
+          scale: sc * 0.9,
+          duration: Math.max(700, Math.abs(door.x - c.x) * 3.2),
+          ease: 'Sine.easeInOut',
+          onComplete: () => {
+            c.play(animKey(id, 'idle'));
+            if (id === 'dog') Sfx.play(this, 'bark');
+            this.hearts(door.x, door.y - 120);
+            this.tweens.add({ targets: c, alpha: 0, duration: 500, delay: 700 });
+          },
+        });
+      });
+    }
+    const result: DriveResult = {
+      collected: this.collectibles.collected,
+      total: this.collectibles.total,
+      time,
+      knocked: this.enemies.knocked,
+      enemies: this.enemies.total,
+      flashed: this.flashed,
+      title: def.story.outroTitle,
+      lines: def.story.outro,
+      next: def.next,
+    };
+    this.time.delayedCall(3600, () => bus.emit(EV.levelComplete, result));
+  }
+
+  private hearts(x: number, y: number): void {
+    for (let i = 0; i < 6; i++) {
+      const h = this.add.text(x + Phaser.Math.Between(-50, 50), y, '❤', { fontSize: `${Phaser.Math.Between(20, 32)}px`, color: '#ef476f' }).setOrigin(0.5).setDepth(DRIVE_DEPTH.effects);
+      this.tweens.add({ targets: h, y: h.y - Phaser.Math.Between(70, 140), alpha: 0, duration: 1300, delay: i * 110, ease: 'Cubic.easeOut', onComplete: () => h.destroy() });
+    }
+  }
+
+  // ------------------------------------------------------------------ flow
+  restartLevel(): void {
+    this.scene.restart({ levelId: this.levelId });
+  }
+
+  /** "Niveau suivant": a platformer level, another driving level, or not there yet. */
+  startLevel(id: string): boolean {
+    const target = sceneForLevel(id);
+    if (!target) return false;
+    if (target === 'Drive') {
+      this.scene.restart({ levelId: id });
+      return true;
+    }
+    this.scene.stop('DriveUI');
+    this.scene.start('Game', { levelId: id });
+    return true;
+  }
+}

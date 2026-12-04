@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { FONT } from '../config/gameConfig';
 import { PixelButton } from '../ui/PixelButton';
 import { Progress } from '../core/Progress';
-import { FIRST_LEVEL, LEVEL_ORDER } from '../levels';
+import { FIRST_LEVEL, LEVEL_ORDER, sceneForLevel } from '../levels';
 
 
 /** Title screen: illustrated backdrop, bouncing logo, pixel-art "Jouer" button. */
@@ -130,6 +130,6 @@ export class TitleScene extends Phaser.Scene {
     this.starting = true;
     const id = levelId ?? this.continueLevel();
     this.cameras.main.fadeOut(350, 43, 35, 64);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Game', { levelId: id }));
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start(sceneForLevel(id) ?? 'Game', { levelId: id }));
   }
 }

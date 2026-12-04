@@ -13,6 +13,11 @@ export const EV = {
   prompt: 'prompt', // (text | null)
   toast: 'toast', // (text)
   pauseRequested: 'pause-requested',
+  // driving levels
+  dialog: 'dialog', // (who: CharacterId | null, text)  null closes the bubble
+  driveControls: 'drive-controls', // (visible: boolean)
+  knockedChanged: 'knocked-changed', // (knocked, total)
+  speedLimit: 'speed-limit', // (km/h | null)
 } as const;
 
 export type ActiveCharacterPayload = CharacterId;

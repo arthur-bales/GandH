@@ -170,3 +170,69 @@ export interface LevelDefinition {
   platforms: PlatformDef[];
   objects: LevelObjectDef[];
 }
+
+// ---------------------------------------------------------------------------
+// Driving levels (level 3: the Trafic on the road home). A different gameplay,
+// played by DriveScene; pure data as well.
+
+/** Protester standing on the road. */
+export interface DrivingEnemyDef {
+  x: number;
+  /**
+   * static: waves a placard on the spot · pacer: stop-and-go, marches `range` px then
+   * stops to shout · marcher: starts marching along the road once the van is close.
+   * (They always face right as drawn: mirroring them would mirror their placards.)
+   */
+  kind: 'static' | 'pacer' | 'marcher';
+  /** Placard pose for standing protesters (default: alternates). */
+  pose?: 'sign_tall' | 'sign_small';
+  range?: number;
+  /** Walking speed (px/s). */
+  speed?: number;
+}
+
+/** Scenery standing on the grass verge behind the road (`back`) or in front of it (`front`). */
+export interface DrivingPropDef {
+  /** Road prop name (tools/process_road.py) or any loaded texture key. */
+  key: string;
+  x: number;
+  scale?: number;
+  flipX?: boolean;
+  layer?: 'back' | 'front';
+}
+
+export interface DrivingLevelDefinition {
+  kind: 'driving';
+  id: string;
+  name: string;
+  /** Length of the road (px). */
+  width: number;
+  /** Van start position (bottom-centre x). */
+  startX: number;
+  /** Checkered lines painted across the road. */
+  lines: number[];
+  enemies: DrivingEnemyDef[];
+  /**
+   * Biscuits. `h` = height above the road surface (≈70: on the van's way), or `lift` =
+   * height above the flat road (biscuits in the air above a bump, reached by flying off it).
+   */
+  biscuits: { x: number; h?: number; lift?: number }[];
+  /** Raised road pieces (left edge x): the van follows them and takes off when fast. */
+  bumps: number[];
+  /** Speed-camera zones (km/h limit). Over the limit inside the zone: flashed, the fine costs biscuits. */
+  speedZones: { x0: number; x1: number; limit: number; fine: number }[];
+  props: DrivingPropDef[];
+  /** Messages shown once when the van passes x. */
+  hints: { x: number; text: string }[];
+  /** The house (bottom-centre x). The van stops in front of it. */
+  house: { x: number; stopX: number };
+  /** The player hands over to the autopilot from here (arrival). */
+  arrivalX: number;
+  story: {
+    dialog: { who: 'human' | 'dog'; text: string }[];
+    outroTitle: string;
+    outro: string[];
+  };
+  /** Level unlocked at the end (may not exist yet). */
+  next?: string;
+}

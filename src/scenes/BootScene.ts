@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { FONT } from '../config/gameConfig';
 import { AssetLoader } from '../core/AssetLoader';
 import { generateCommonTextures } from '../utils/ProvisionalTextures';
-import { FIRST_LEVEL } from '../levels';
+import { FIRST_LEVEL, sceneForLevel } from '../levels';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -30,7 +30,8 @@ export class BootScene extends Phaser.Scene {
     }
     // ?play or ?level=… skips the title screen (handy for testing)
     if (params.has('play') || params.has('level')) {
-      this.scene.start('Game', { levelId: params.get('level') ?? FIRST_LEVEL });
+      const id = params.get('level') ?? FIRST_LEVEL;
+      this.scene.start(sceneForLevel(id) ?? 'Game', { levelId: id });
       return;
     }
     this.scene.start('Title');

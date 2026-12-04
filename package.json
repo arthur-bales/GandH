@@ -12,7 +12,9 @@
     "playtest": "node tests/playtest.cjs",
     "decor": "python3 tools/process_forest.py",
     "playtest:forest": "node tests/forest.cjs",
-    "playtest:forest2": "node tests/forest2.cjs"
+    "playtest:forest2": "node tests/forest2.cjs",
+    "road": "python3 tools/process_road.py",
+    "playtest:road3": "node tests/road3.cjs"
   },
   "dependencies": {
     "@fontsource/pixelify-sans": "^5.3.0",

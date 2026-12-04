@@ -132,3 +132,52 @@ Nouveaux objets de niveau : `pressurePlate`, `hint` (bulles contextuelles qui di
 Progression sauvegardée dans `localStorage` (`src/core/Progress.ts`) : niveaux débloqués et meilleurs résultats ; JOUER reprend au dernier niveau débloqué, boutons Niveau 1 / Niveau 2 sur l'écran titre.
 
 Test : `node tests/forest2.cjs` (44 vérifications, dont le switch au toucher sur mobile).
+
+## Niveau 3 — Sur la route du retour
+
+`src/levels/road3.ts` : conduite arcade du Trafic sur une route à défilement horizontal, du départ jusqu'à la maison.
+Le niveau suit cinq séquences : dialogue de départ, premiers manifestants (« Dégage la route ! »), section dense avec décors et biscuits,
+dernière ligne droite intense, puis arrivée automatique devant la maison et écran de fin, qui débloque `level4` (niveau pas encore créé).
+
+Contrôles :
+
+| Action      | Clavier          | Mobile (appui continu, multi-touch) |
+|-------------|------------------|-------------------------------------|
+| Accélérer   | → / D            | GAZ                                 |
+| Freiner     | ← / A / Q        | FREIN                               |
+| Klaxon      | Espace           | KLAXON                              |
+| Pause       | Échap / P        | bouton PAUSE                        |
+
+Le klaxon fait sauter et immobilise un instant le manifestant devant le van.
+Un méchant n'est renversé (effet cartoon, sans sang) qu'au-dessus d'une vitesse minimale, et n'est compté qu'une fois.
+En dessous de cette vitesse, le van rebondit (« Trop lent ! »).
+Les dos-d'âne font sauter le van, et des biscuits sont placés sur la trajectoire.
+Dans une zone radar limitée à 60 km/h, un flash coûte des biscuits.
+
+Architecture réutilisable (`src/driving/`) :
+
+- `RoadManager` : ciel, parallaxe à 4 couches, route, bosses, décors, maison, profil du sol.
+- `VehicleController` : physique du van, roues, suspension, effets, pilote automatique d'arrivée.
+- `EnemyManager` : manifestants statiques, « pacer » ou « marcher », collisions, éjection.
+- `DrivingInput` : clavier et pédales virtuelles.
+- `EngineSound` : son de moteur.
+
+Également :
+
+- `src/scenes/DriveScene.ts` : la scène du niveau 3.
+- `src/scenes/DrivingHUD.ts` : biscuits, compteur de méchants, compteur de vitesse, progression, pause, fin.
+- `src/ui/PedalControls.ts` : les pédales tactiles.
+- `CollectibleSystem` : le système de biscuits existant, réutilisé tel quel.
+- Réglages dans `src/config/driving.ts`.
+
+Assets : `python3 tools/process_road.py` (`npm run road`) découpe les planches de `art/source/road/` et produit :
+
+- la route, les bandes de fond, les décors, la bosse et la maison, dans `public/assets/road/` ;
+- les 4 poses des méchants, dans `public/assets/characters/villain/` ;
+- le manifeste `src/config/generated/road.assets.json`.
+
+La planche des méchants n'a ni animation de coup ni animation de chute. Le jeu utilise donc un repli : éjection en rotation, étoile « POW ! » et particules.
+La marche alterne les poses *shout* et *push*. Les méchants ne sont jamais retournés en miroir, pour que leurs pancartes restent lisibles.
+
+Test : `node tests/road3.cjs` (`npm run playtest:road3`, 52 vérifications, dont les pédales en tactile iPhone).
+Chromium headless tourne au ralenti ; le test attend donc en temps de jeu.

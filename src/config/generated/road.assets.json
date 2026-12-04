@@ -1,0 +1,456 @@
+{
+  "scale": 2,
+  "props": {
+    "bush_pair": {
+      "file": "assets/road/props/bush_pair.webp",
+      "w": 256,
+      "h": 86
+    },
+    "bush3": {
+      "file": "assets/road/props/bush3.webp",
+      "w": 106,
+      "h": 74
+    },
+    "bush_long": {
+      "file": "assets/road/props/bush_long.webp",
+      "w": 162,
+      "h": 90
+    },
+    "rocks_big": {
+      "file": "assets/road/props/rocks_big.webp",
+      "w": 214,
+      "h": 114
+    },
+    "rocks_pair": {
+      "file": "assets/road/props/rocks_pair.webp",
+      "w": 224,
+      "h": 114
+    },
+    "fence_metal": {
+      "file": "assets/road/props/fence_metal.webp",
+      "w": 208,
+      "h": 82
+    },
+    "lamp": {
+      "file": "assets/road/props/lamp.webp",
+      "w": 100,
+      "h": 250
+    },
+    "guardrail": {
+      "file": "assets/road/props/guardrail.webp",
+      "w": 256,
+      "h": 72
+    },
+    "pines_sign": {
+      "file": "assets/road/props/pines_sign.webp",
+      "w": 312,
+      "h": 286
+    },
+    "lamp2": {
+      "file": "assets/road/props/lamp2.webp",
+      "w": 102,
+      "h": 246
+    },
+    "shop": {
+      "file": "assets/road/props/shop.webp",
+      "w": 220,
+      "h": 164
+    },
+    "fence_wood": {
+      "file": "assets/road/props/fence_wood.webp",
+      "w": 132,
+      "h": 50
+    },
+    "tree_pine": {
+      "file": "assets/road/props/tree_pine.webp",
+      "w": 304,
+      "h": 306
+    },
+    "pine4": {
+      "file": "assets/road/props/pine4.webp",
+      "w": 162,
+      "h": 286
+    },
+    "pine5": {
+      "file": "assets/road/props/pine5.webp",
+      "w": 126,
+      "h": 228
+    },
+    "bush4": {
+      "file": "assets/road/props/bush4.webp",
+      "w": 108,
+      "h": 76
+    },
+    "fence_wood2": {
+      "file": "assets/road/props/fence_wood2.webp",
+      "w": 206,
+      "h": 86
+    },
+    "sign_arrow": {
+      "file": "assets/road/props/sign_arrow.webp",
+      "w": 110,
+      "h": 102
+    },
+    "guardrail2": {
+      "file": "assets/road/props/guardrail2.webp",
+      "w": 254,
+      "h": 68
+    },
+    "sign_warning": {
+      "file": "assets/road/props/sign_warning.webp",
+      "w": 88,
+      "h": 152
+    },
+    "lamp3": {
+      "file": "assets/road/props/lamp3.webp",
+      "w": 100,
+      "h": 226
+    },
+    "pine_bush": {
+      "file": "assets/road/props/pine_bush.webp",
+      "w": 212,
+      "h": 288
+    },
+    "sign_speed": {
+      "file": "assets/road/props/sign_speed.webp",
+      "w": 76,
+      "h": 196
+    },
+    "lamp4": {
+      "file": "assets/road/props/lamp4.webp",
+      "w": 108,
+      "h": 250
+    },
+    "cloud1": {
+      "file": "assets/road/props/cloud1.webp",
+      "w": 206,
+      "h": 64
+    },
+    "cloud2": {
+      "file": "assets/road/props/cloud2.webp",
+      "w": 242,
+      "h": 88
+    },
+    "cloud3": {
+      "file": "assets/road/props/cloud3.webp",
+      "w": 132,
+      "h": 48
+    },
+    "cloud4": {
+      "file": "assets/road/props/cloud4.webp",
+      "w": 374,
+      "h": 102
+    }
+  },
+  "layers": {
+    "bg_clouds": {
+      "file": "assets/road/bg_clouds.webp",
+      "w": 1532,
+      "h": 97
+    },
+    "bg_mountains": {
+      "file": "assets/road/bg_mountains.webp",
+      "w": 1532,
+      "h": 270
+    },
+    "bg_hills": {
+      "file": "assets/road/bg_hills.webp",
+      "w": 1532,
+      "h": 176
+    },
+    "bg_trees": {
+      "file": "assets/road/bg_trees.webp",
+      "w": 1532,
+      "h": 399
+    }
+  },
+  "road": {
+    "file": "assets/road/road_tile.webp",
+    "w": 288,
+    "h": 162,
+    "srcTop": 903,
+    "lane": 0.494
+  },
+  "finish": {
+    "file": "assets/road/finish_line.webp",
+    "w": 80,
+    "h": 166
+  },
+  "clouds": [
+    "cloud1",
+    "cloud2",
+    "cloud3",
+    "cloud4"
+  ],
+  "bump": {
+    "file": "assets/road/bump.webp",
+    "w": 872,
+    "h": 376,
+    "srcTop": 800,
+    "step": 4,
+    "rise": [
+      7.3,
+      7.8,
+      8.7,
+      9.8,
+      10.9,
+      12.2,
+      13.6,
+      15.1,
+      16.7,
+      17.8,
+      18.7,
+      20.2,
+      21.8,
+      23.3,
+      25.3,
+      27.8,
+      29.8,
+      31.8,
+      34.0,
+      35.8,
+      38.2,
+      40.4,
+      42.7,
+      44.9,
+      46.9,
+      48.9,
+      51.3,
+      53.3,
+      55.6,
+      58.0,
+      60.0,
+      62.4,
+      64.7,
+      66.4,
+      68.7,
+      71.1,
+      73.1,
+      75.8,
+      78.0,
+      79.8,
+      82.0,
+      83.8,
+      86.2,
+      88.4,
+      90.2,
+      92.4,
+      94.0,
+      95.3,
+      97.3,
+      99.1,
+      101.1,
+      103.6,
+      105.6,
+      107.6,
+      109.8,
+      111.8,
+      114.2,
+      117.1,
+      119.6,
+      121.6,
+      124.0,
+      126.2,
+      128.2,
+      130.4,
+      133.1,
+      135.3,
+      137.8,
+      140.2,
+      142.2,
+      144.0,
+      146.0,
+      147.6,
+      149.6,
+      152.0,
+      153.8,
+      155.8,
+      158.0,
+      159.6,
+      161.6,
+      163.3,
+      164.4,
+      166.0,
+      168.0,
+      169.3,
+      170.7,
+      171.8,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      172.0,
+      171.8,
+      171.1,
+      170.0,
+      168.4,
+      166.4,
+      164.7,
+      162.9,
+      160.9,
+      158.9,
+      156.9,
+      154.2,
+      151.8,
+      149.8,
+      147.3,
+      144.9,
+      142.9,
+      140.0,
+      137.3,
+      134.7,
+      131.8,
+      129.1,
+      126.4,
+      123.8,
+      121.1,
+      118.2,
+      115.3,
+      112.2,
+      109.6,
+      106.7,
+      104.0,
+      100.9,
+      98.0,
+      94.9,
+      91.6,
+      88.7,
+      85.8,
+      83.1,
+      80.7,
+      78.2,
+      75.6,
+      72.7,
+      70.2,
+      67.8,
+      65.1,
+      62.4,
+      60.0,
+      56.9,
+      53.8,
+      50.7,
+      47.8,
+      45.1,
+      42.7,
+      40.4,
+      38.4,
+      36.0,
+      33.3,
+      30.9,
+      28.0,
+      25.6,
+      23.8,
+      21.8,
+      19.8,
+      18.4,
+      16.9,
+      15.3,
+      14.2,
+      13.3,
+      12.2,
+      11.1,
+      10.0,
+      8.7,
+      7.3,
+      6.4,
+      5.6,
+      4.9,
+      4.0,
+      3.1,
+      2.4
+    ]
+  },
+  "traficWheels": {
+    "rear": [
+      112,
+      248
+    ],
+    "front": [
+      500,
+      248
+    ],
+    "r": 50
+  },
+  "sky": "#68bfea",
+  "verge": {
+    "file": "assets/road/verge.webp",
+    "w": 1532,
+    "h": 74
+  },
+  "soil": {
+    "file": "assets/road/soil.webp",
+    "w": 1532,
+    "h": 84
+  },
+  "house": {
+    "file": "assets/road/house.webp",
+    "w": 398,
+    "h": 379,
+    "doorX": 0.5
+  },
+  "villain": {
+    "file": "assets/characters/villain/villain.webp",
+    "frameWidth": 218,
+    "frameHeight": 300,
+    "frames": [
+      "sign_tall",
+      "shout",
+      "push",
+      "sign_small"
+    ],
+    "anchor": {
+      "x": 0.35,
+      "y": 0.993
+    },
+    "facing": 1
+  }
+}

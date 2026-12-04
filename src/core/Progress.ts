@@ -7,6 +7,8 @@ export interface LevelRecord {
   total: number;
   /** Best time (s). */
   time: number;
+  /** Driving levels: most protesters cleared off the road. */
+  enemies?: number;
 }
 
 interface SaveData {
@@ -60,6 +62,7 @@ export const Progress = {
       biscuits: Math.max(prev?.biscuits ?? 0, r.biscuits),
       total: r.total,
       time: prev ? Math.min(prev.time, r.time) : r.time,
+      ...(r.enemies !== undefined ? { enemies: Math.max(prev?.enemies ?? 0, r.enemies) } : {}),
     };
     if (!d.unlocked.includes(levelId)) d.unlocked.push(levelId);
     if (next && !d.unlocked.includes(next)) d.unlocked.push(next);
