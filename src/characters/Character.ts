@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { Sfx } from '../audio/Sfx';
 import { CHARACTERS, type Ability, type CharacterDefinition, type CharacterId } from '../config/characters';
 import { SPRITE_MANIFESTS, textureKey, type AnimName } from '../config/animations';
 import { DEPTH, FONT } from '../config/gameConfig';
@@ -175,6 +176,7 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
         jumped = true;
       }
       if (jumped) {
+        Sfx.play(this.scene, 'jump', { pitch: this.id === 'human' ? 0.8 : 1.15 });
         body.setVelocityY(-this.jumpVelocity);
         this.buffer = 0;
         this.coyote = 0;
@@ -223,6 +225,7 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
     const v = Math.sqrt(2 * this.gravity * height);
     this.body.setMaxVelocity(10000, Math.max(this.def.movement.maxFallSpeed, v));
     this.body.setVelocityY(-v);
+    Sfx.play(this.scene, 'bounce');
     this.launching = true;
     this.launchedThisFrame = true;
     this.buffer = 0;

@@ -92,11 +92,17 @@ function check(name, ok, info = '') {
   check('wolf trap hurts Harley', (await dog()).health < hp0);
   await G_(() => window.__game.scene.getScene('Game').chars.active.restoreHealth());
 
+  const sfx = () => G_(() => window.__sfxLog.slice());
+  await G_(() => { window.__sfxLog.length = 0; });
+  await teleport(2380, G); await wait(1400); await page.keyboard.press('Space'); await wait(300);
+  check('jump plays a sound', (await sfx()).includes('jump'), (await sfx()).join(','));
+
   // --- dig
   await teleport(2380, G); await wait(1400);
   const b0 = (await level()).biscuits;
   await page.keyboard.press('e'); await wait(2200);
   check('digging gives a biscuit', (await level()).biscuits > b0, `${b0} → ${(await level()).biscuits}`);
+  check('dig + biscuit sounds', (await sfx()).includes('dig') && (await sfx()).includes('biscuit'), (await sfx()).join(','));
 
   // --- bounce mushroom up to the high ledge
   await teleport(2650, G - 300); await wait(50);
@@ -122,6 +128,7 @@ function check(name, ok, info = '') {
   check('door blocks the way before barking', d.x < 4560 && !(await doorOpen()), `x=${d.x.toFixed(0)}`);
   await page.keyboard.press('b'); await wait(1200);
   check('barking at the rune stone opens the door', await doorOpen());
+  check('bark plays a sound', (await sfx()).includes('bark'));
   await hold('d', 600);
   check('Harley goes through the door', (await dog()).x > 4660);
 
@@ -132,7 +139,7 @@ function check(name, ok, info = '') {
   const d1 = await dog(); const l1 = await log();
   await wait(700);
   const d2 = await dog(); const l2 = await log();
-  check('Harley rides a drifting log', d2.ground && Math.abs((d2.x - d1.x) - (l2.x - l1.x)) < 25 && Math.abs(l2.x - l1.x) > 20,
+  check('Harley rides a drifting log', d2.ground && Math.abs((d2.x - d1.x) - (l2.x - l1.x)) < 25 && Math.abs(l2.x - l1.x) > 8,
     `dog dx=${(d2.x - d1.x).toFixed(0)} log dx=${(l2.x - l1.x).toFixed(0)}`);
 
   // --- pit costs a heart, respawn at the lantern

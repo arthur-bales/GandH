@@ -16,6 +16,7 @@ import type { Crate } from '../objects/Crate';
 import { CHARACTER_ORDER, CHARACTERS, type CharacterId } from '../config/characters';
 import { SPRITE_MANIFESTS, animKey, textureKey } from '../config/animations';
 import { DEPTH } from '../config/gameConfig';
+import { Sfx } from '../audio/Sfx';
 import { updateHighlights } from '../utils/highlight';
 import { registerCharacterAnimations } from '../characters/animationRegistry';
 
@@ -268,7 +269,7 @@ export class GameScene extends Phaser.Scene {
         this.tweens.add({ targets: h, y: h.y - Phaser.Math.Between(80, 160), alpha: 0, duration: 1300, delay: i * 120, ease: 'Cubic.easeOut', onComplete: () => h.destroy() });
       }
     }
-    if (this.npcs.size) a.playAction('bark');
+    if (this.npcs.size && a.playAction('bark')) this.time.delayedCall(180, () => Sfx.play(this, 'bark'));
   }
 
   /** Switches to another level (end screen's "Niveau suivant"). */

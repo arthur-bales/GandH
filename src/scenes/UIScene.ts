@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { Sfx } from '../audio/Sfx';
 import { FONT } from '../config/gameConfig';
 import { bus, EV } from '../core/events';
 import { CHARACTER_ORDER, CHARACTERS, type CharacterId } from '../config/characters';
@@ -269,9 +270,15 @@ export class UIScene extends Phaser.Scene {
     this.touch.enabled = false;
     this.scene.pause('Game');
     void game;
+    this.openPauseMenu();
+  }
+
+  private openPauseMenu(): void {
+    this.closeOverlay();
     this.overlay = this.panel('Pause', [], [
       { label: 'Reprendre', action: () => this.togglePause() },
       { label: 'Recommencer', action: () => this.restart() },
+      { label: Sfx.muted ? 'Son : désactivé' : 'Son : activé', action: () => { Sfx.setMuted(!Sfx.muted); this.openPauseMenu(); } },
       { label: 'Voir les animations', action: () => this.openAnimViewer() },
       { label: 'Menu principal', action: () => this.toTitle() },
       ...(document.fullscreenEnabled ? [{ label: 'Plein écran', action: () => this.toggleFullscreen() }] : []),

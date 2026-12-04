@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { Sfx } from '../audio/Sfx';
 import { HIGHLIGHT, highlight } from '../utils/highlight';
 import { DEPTH, FONT } from '../config/gameConfig';
 
@@ -66,6 +67,7 @@ export class Biscuit extends Phaser.Physics.Arcade.Image {
   collect(): boolean {
     if (this.collected || this.hidden) return false;
     this.collected = true;
+    Sfx.play(this.scene, 'biscuit');
     this.body.enable = false;
     this.bob?.stop();
     const s = this.scene;

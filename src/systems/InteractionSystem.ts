@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { Sfx } from '../audio/Sfx';
 import { DEPTH, FONT } from '../config/gameConfig';
 import { bus, EV } from '../core/events';
 import type { Character } from '../characters/Character';
@@ -112,6 +113,7 @@ export class InteractionSystem {
     const mx = c.x + c.facing * c.def.body.width * 0.7;
     const my = c.y - c.def.body.height * 0.8;
     this.scene.time.delayedCall(180, () => {
+      Sfx.play(this.scene, 'bark');
       const ring = this.scene.add.image(mx, my, 'ring').setScale(0.1).setAlpha(0.9).setDepth(DEPTH.effects);
       this.scene.tweens.add({ targets: ring, scale: 1.4, alpha: 0, duration: 450, onComplete: () => ring.destroy() });
       const t = this.scene.add

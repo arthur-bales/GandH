@@ -1,0 +1,171 @@
+import Phaser from 'phaser';
+
+/**
+ * Sound effects. They are synthesised with the Web Audio API (retro blips and
+ * noise bursts that match the pixel-art look), so the game needs no audio
+ * file. To replace one with a real recording, load an audio asset under the
+ * key `sfx_<name>` (e.g. `sfx_bark`): it is played instead of the synth.
+ * Music will be a separate system.
+ */
+export type SfxName = 'biscuit' | 'jump' | 'bounce' | 'dig' | 'bark';
+
+interface PlayOptions {
+  /** Pitch multiplier (e.g. the human jumps lower than the dog). */
+  pitch?: number;
+  volume?: number;
+}
+
+const MASTER_VOLUME = 0.32;
+const STORAGE_KEY = 'gh_sfx_muted';
+
+let muted = false;
+try {
+  muted = window.localStorage.getItem(STORAGE_KEY) === '1';
+} catch {
+  /* storage unavailable (private mode…): not muted */
+}
+
+/** Names of the last played effects (read by the automated tests). */
+const log: SfxName[] = [];
+(window as unknown as { __sfxLog?: SfxName[] }).__sfxLog = log;
+
+const lastPlayed = new Map<SfxName, number>();
+let noiseBuffer: AudioBuffer | null = null;
+let master: GainNode | null = null;
+
+interface ToneOptions {
+  type: OscillatorType;
+  f0: number;
+  f1?: number;
+  at?: number;
+  dur: number;
+  vol: number;
+  /** Optional band-pass filter centre (gives the "voice" of the bark). */
+  band?: { freq: number; q: number };
+}
+
+function out(ctx: AudioContext): AudioNode {
+  if (!master || master.context !== ctx) {
+    master = ctx.createGain();
+    master.gain.value = MASTER_VOLUME;
+    master.connect(ctx.destination);
+  }
+  return master;
+}
+
+function tone(ctx: AudioContext, o: ToneOptions, pitch: number, volume: number): void {
+  const t = ctx.currentTime + (o.at ?? 0);
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = o.type;
+  osc.frequency.setValueAtTime(o.f0 * pitch, t);
+  if (o.f1) osc.frequency.exponentialRampToValueAtTime(o.f1 * pitch, t + o.dur);
+  const v = o.vol * volume;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(v, t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
+  let node: AudioNode = osc;
+  if (o.band) {
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = o.band.freq * pitch;
+    f.Q.value = o.band.q;
+    osc.connect(f);
+    node = f;
+  }
+  node.connect(g).connect(out(ctx));
+  osc.start(t);
+  osc.stop(t + o.dur + 0.02);
+}
+
+function noise(ctx: AudioContext, at: number, dur: number, vol: number, freq: number, q: number): void {
+  if (!noiseBuffer || noiseBuffer.sampleRate !== ctx.sampleRate) {
+    noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const t = ctx.currentTime + at;
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuffer;
+  const f = ctx.createBiquadFilter();
+  f.type = 'bandpass';
+  f.frequency.value = freq;
+  f.Q.value = q;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f).connect(g).connect(out(ctx));
+  src.start(t, Math.random() * 0.5);
+  src.stop(t + dur + 0.02);
+}
+
+const SYNTH: Record<SfxName, (ctx: AudioContext, p: number, v: number) => void> = {
+  // two quick rising blips + a tiny sparkle
+  biscuit: (ctx, p, v) => {
+    tone(ctx, { type: 'square', f0: 988, dur: 0.07, vol: 0.5 }, p, v);
+    tone(ctx, { type: 'square', f0: 1319, dur: 0.16, vol: 0.5, at: 0.07 }, p, v);
+    tone(ctx, { type: 'triangle', f0: 2637, f1: 3136, dur: 0.18, vol: 0.25, at: 0.07 }, p, v);
+  },
+  // classic rising "boop"
+  jump: (ctx, p, v) => {
+    tone(ctx, { type: 'square', f0: 250, f1: 640, dur: 0.17, vol: 0.38 }, p, v);
+    tone(ctx, { type: 'triangle', f0: 125, f1: 320, dur: 0.17, vol: 0.3 }, p, v);
+  },
+  // springy "boing" (mushrooms)
+  bounce: (ctx, p, v) => {
+    tone(ctx, { type: 'triangle', f0: 190, f1: 820, dur: 0.34, vol: 0.5 }, p, v);
+    tone(ctx, { type: 'square', f0: 380, f1: 1500, dur: 0.28, vol: 0.18 }, p, v);
+  },
+  // paw scratches in the dirt: noise bursts + dull thumps
+  dig: (ctx, p, v) => {
+    for (let i = 0; i < 5; i++) {
+      const at = i * 0.15;
+      noise(ctx, at, 0.11, 0.55 * v, 1500 * p, 0.9);
+      tone(ctx, { type: 'sine', f0: 110, f1: 55, dur: 0.1, vol: 0.45, at }, p, v);
+    }
+  },
+  // "ouaf": voiced growl through a band-pass + a short breath of noise
+  bark: (ctx, p, v) => {
+    noise(ctx, 0, 0.05, 0.4 * v, 2500, 0.8);
+    tone(ctx, { type: 'sawtooth', f0: 430, f1: 215, dur: 0.17, vol: 0.85, band: { freq: 950, q: 2.2 } }, p, v);
+    tone(ctx, { type: 'square', f0: 215, f1: 110, dur: 0.14, vol: 0.25, at: 0.01 }, p, v);
+  },
+};
+
+export const Sfx = {
+  get muted(): boolean {
+    return muted;
+  },
+
+  setMuted(on: boolean): void {
+    muted = on;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, on ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
+  },
+
+  play(scene: Phaser.Scene, name: SfxName, opts: PlayOptions = {}): void {
+    log.push(name);
+    if (log.length > 60) log.shift();
+    if (muted) return;
+    const now = performance.now();
+    if (now - (lastPlayed.get(name) ?? -1e9) < 45) return; // never stack the same sound within a frame or two
+    lastPlayed.set(name, now);
+
+    const volume = opts.volume ?? 1;
+    const key = `sfx_${name}`;
+    if (scene.cache.audio.exists(key)) {
+      scene.sound.play(key, { volume: volume * 0.8, rate: opts.pitch ?? 1 });
+      return;
+    }
+    const sm = scene.sound as Phaser.Sound.BaseSoundManager & { context?: AudioContext };
+    const ctx = sm.context;
+    if (!ctx) return; // HTML5-audio fallback / no audio device: stay silent
+    if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+    if (ctx.state !== 'running') return; // still locked: wait for the first key press / tap
+    SYNTH[name](ctx, opts.pitch ?? 1, volume);
+  },
+};

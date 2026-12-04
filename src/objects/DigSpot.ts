@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { Sfx } from '../audio/Sfx';
 import { HIGHLIGHT, highlight, unhighlight } from '../utils/highlight';
 import { DEPTH } from '../config/gameConfig';
 import type { Character } from '../characters/Character';
@@ -34,6 +35,7 @@ export class DigSpot implements Interactable {
   interact(c: Character): void {
     if (!this.canInteract(c)) return;
     this.dug = true;
+    Sfx.play(this.scene, 'dig');
     c.facing = this.x >= c.x ? 1 : -1;
     const dirt = this.scene.add.particles(this.x, this.y - 10, 'dot', {
       speed: { min: 80, max: 220 },

@@ -116,3 +116,7 @@ Checklist :
 - [x] Plateforme mobile qui transporte les personnages, arrivée validée quand les deux y sont
 - [x] PC 1280×720 et smartphone en paysage (rendu vérifié en émulation tactile 844×390)
 - [ ] À tester sur un vrai téléphone (tactile multi-doigts)
+
+## Sons
+
+Effets sonores synthétisés en WebAudio (`src/audio/Sfx.ts`) : biscuit, saut, rebond (champignon), creuser, aboyer. Aucun fichier audio requis ; pour utiliser un vrai son, charger un asset audio nommé `sfx_<nom>` (ex. `sfx_bark`). Option « Son » dans le menu pause (mémorisée). La musique sera ajoutée séparément.
