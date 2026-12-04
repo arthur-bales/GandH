@@ -9,6 +9,7 @@ export const EV = {
   activeCharacterChanged: 'active-character-changed', // (CharacterId)
   levelReady: 'level-ready', // (levelName)
   levelComplete: 'level-complete', // ({collected,total,time})
+  healthChanged: 'health-changed', // (CharacterId, hp, max)
   prompt: 'prompt', // (text | null)
   toast: 'toast', // (text)
   pauseRequested: 'pause-requested',

@@ -48,6 +48,8 @@ export interface CharacterDefinition {
   displayName: string;
   /** Sprite scale applied to the spritesheet frames. */
   displayScale: number;
+  /** Hearts. Thorns cost 1, falling in a pit costs 1; at 0 the character respawns at its checkpoint with full health. */
+  maxHealth: number;
   /** Visible height of the character on screen (px) — used to place UI above the head. */
   visualHeight: number;
   /** Collision box in WORLD pixels, bottom-centred on the feet. */
@@ -65,6 +67,7 @@ export const CHARACTERS: Record<CharacterId, CharacterDefinition> = {
     id: 'human',
     displayName: 'Georges',
     displayScale: 0.52,
+    maxHealth: 3,
     visualHeight: 120,
     body: { width: 48, height: 112 },
     movement: {
@@ -91,6 +94,7 @@ export const CHARACTERS: Record<CharacterId, CharacterDefinition> = {
     id: 'dog',
     displayName: 'Harley',
     displayScale: 0.42,
+    maxHealth: 3,
     visualHeight: 70,
     body: { width: 54, height: 50 },
     movement: {

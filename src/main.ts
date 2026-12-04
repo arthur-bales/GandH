@@ -1,18 +1,25 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH } from './config/gameConfig';
+import { GAME_HEIGHT, GAME_WIDTH_MAX, GAME_WIDTH_MIN } from './config/gameConfig';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
 import { UIScene } from './scenes/UIScene';
 import { AnimViewerScene } from './scenes/AnimViewerScene';
 
-new Phaser.Game({
+/** Logical width that matches the window ratio, so the canvas fills the screen. */
+function widthForWindow(): number {
+  const ratio = window.innerWidth / Math.max(1, window.innerHeight);
+  const w = Math.round(GAME_HEIGHT * ratio);
+  return Math.min(GAME_WIDTH_MAX, Math.max(GAME_WIDTH_MIN, w)) & ~1;
+}
+
+const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  backgroundColor: '#7ec8f2',
+  backgroundColor: '#2b2340',
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
-    width: GAME_WIDTH,
+    width: widthForWindow(),
     height: GAME_HEIGHT,
   },
   render: { antialias: true, pixelArt: false, roundPixels: true },
@@ -23,4 +30,15 @@ new Phaser.Game({
   input: { activePointers: 5 },
   fps: { target: 60 },
   scene: [BootScene, GameScene, UIScene, AnimViewerScene],
+});
+
+// Orientation change / window resize: adapt the logical width (scenes listen to the scale 'resize' event).
+let resizeTimer: number | undefined;
+window.addEventListener('resize', () => {
+  window.clearTimeout(resizeTimer);
+  resizeTimer = window.setTimeout(() => {
+    const w = widthForWindow();
+    if (Math.abs(w - game.scale.gameSize.width) >= 4) game.scale.setGameSize(w, GAME_HEIGHT);
+    game.scale.refresh();
+  }, 150);
 });

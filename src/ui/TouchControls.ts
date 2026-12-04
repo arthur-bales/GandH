@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { VirtualInput } from '../input/VirtualInput';
+import { CHARACTERS, type CharacterId } from '../config/characters';
+import { SPRITE_MANIFESTS, textureKey } from '../config/animations';
 
 type ButtonId = 'left' | 'right' | 'jump' | 'interact' | 'switchCharacter' | 'bark' | 'sniff' | 'pause';
 
@@ -7,9 +9,14 @@ interface Button {
   id: ButtonId;
   x: number;
   y: number;
+  /** Radius (round buttons). */
   r: number;
+  /** Width / height (pill buttons). */
+  w?: number;
+  h?: number;
   gfx: Phaser.GameObjects.Container;
   bg: Phaser.GameObjects.Graphics;
+  label?: Phaser.GameObjects.Text;
   color: number;
   /** Only shown on touch devices (switch & pause are always visible). */
   touchOnly: boolean;
@@ -25,6 +32,9 @@ interface Button {
 export class TouchControls {
   private buttons: Button[] = [];
   private pausePrev = false;
+  private switchBtn!: Button;
+  private portrait?: Phaser.GameObjects.Image;
+  private switchName!: Phaser.GameObjects.Text;
   onPause?: () => void;
   enabled = true;
 
@@ -37,15 +47,51 @@ export class TouchControls {
     this.add('interact', W - 270, H - 90, 56, '✋', 0xffd166, true);
     this.add('sniff', W - 250, H - 230, 44, '👃', 0xb7e4c7, true, true);
     this.add('bark', W - 130, H - 270, 44, '🔊', 0xffadad, true, true);
-    this.add('switchCharacter', W - 170, 56, 38, '⇄', 0xffffff, false);
-    this.add('pause', W - 60, 56, 34, 'II', 0xffffff, false);
+    this.add('pause', W - 52, 52, 34, 'II', 0xffffff, false);
+    this.buildSwitchButton(W - 235, 52);
+  }
+
+  /** Big pill "CHANGER → <name>" with a portrait of the character you will switch to. */
+  private buildSwitchButton(x: number, y: number): void {
+    const w = 250;
+    const h = 68;
+    const bg = this.scene.add.graphics();
+    const small = this.scene.add
+      .text(-52, -17, this.isTouch ? 'CHANGER DE PERSO' : 'TAB · CHANGER', { fontFamily: 'system-ui, sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#2b2340' })
+      .setOrigin(0, 0.5)
+      .setAlpha(0.75);
+    this.switchName = this.scene.add
+      .text(-52, 9, '', { fontFamily: 'system-ui, sans-serif', fontSize: '26px', fontStyle: 'bold', color: '#2b2340' })
+      .setOrigin(0, 0.5);
+    const arrows = this.scene.add.text(w / 2 - 22, 0, '⇄', { fontFamily: 'system-ui, sans-serif', fontSize: '30px', fontStyle: 'bold', color: '#2b2340' }).setOrigin(0.5);
+    const gfx = this.scene.add.container(x, y, [bg, small, this.switchName, arrows]).setDepth(100);
+    this.switchBtn = { id: 'switchCharacter', x, y, r: h / 2, w, h, gfx, bg, color: 0xffffff, touchOnly: false, held: false };
+    this.buttons.push(this.switchBtn);
+    this.draw(this.switchBtn);
+  }
+
+  /** Shows who the button will switch to (the NOT currently controlled character). */
+  setSwitchTarget(id: CharacterId): void {
+    const def = CHARACTERS[id];
+    this.switchBtn.color = def.uiColor;
+    this.switchName.setText(def.displayName);
+    this.draw(this.switchBtn);
+    const key = textureKey(id, 'idle');
+    this.portrait?.destroy();
+    this.portrait = undefined;
+    if (this.scene.textures.exists(key)) {
+      const m = SPRITE_MANIFESTS[id];
+      const s = (def.displayScale * 50) / def.visualHeight;
+      this.portrait = this.scene.add.image(-95, 32, key, 0).setOrigin(m.anchor.x, m.anchor.y).setScale(s);
+      this.switchBtn.gfx.add(this.portrait);
+    }
   }
 
   private add(id: ButtonId, x: number, y: number, r: number, label: string, color: number, touchOnly: boolean, dogOnly = false): void {
     const bg = this.scene.add.graphics();
     const txt = this.scene.add.text(0, 0, label, { fontFamily: 'system-ui, sans-serif', fontSize: `${Math.round(r * 0.75)}px`, fontStyle: 'bold', color: '#2b2340' }).setOrigin(0.5);
     const gfx = this.scene.add.container(x, y, [bg, txt]).setDepth(100);
-    const b: Button = { id, x, y, r, gfx, bg, color, touchOnly, dogOnly, held: false };
+    const b: Button = { id, x, y, r, gfx, bg, label: txt, color, touchOnly, dogOnly, held: false };
     this.draw(b);
     gfx.setVisible(!touchOnly || this.isTouch);
     this.buttons.push(b);
@@ -53,18 +99,33 @@ export class TouchControls {
 
   private draw(b: Button): void {
     b.bg.clear();
-    b.bg.fillStyle(0x2b2340, b.held ? 0.55 : 0.3).fillCircle(0, 0, b.r + 4);
-    b.bg.fillStyle(b.color, b.held ? 1 : 0.8).fillCircle(0, 0, b.r);
-    b.gfx.setScale(b.held ? 0.92 : 1);
+    if (b.w && b.h) {
+      b.bg.fillStyle(0x2b2340, b.held ? 0.6 : 0.35).fillRoundedRect(-b.w / 2 - 4, -b.h / 2 - 4, b.w + 8, b.h + 8, b.h / 2 + 4);
+      b.bg.fillStyle(b.color, b.held ? 1 : 0.92).fillRoundedRect(-b.w / 2, -b.h / 2, b.w, b.h, b.h / 2);
+      b.bg.lineStyle(3, 0xffffff, 0.9).strokeRoundedRect(-b.w / 2, -b.h / 2, b.w, b.h, b.h / 2);
+    } else {
+      b.bg.fillStyle(0x2b2340, b.held ? 0.55 : 0.3).fillCircle(0, 0, b.r + 4);
+      b.bg.fillStyle(b.color, b.held ? 1 : 0.8).fillCircle(0, 0, b.r);
+    }
+    b.gfx.setScale(b.held ? 0.94 : 1);
   }
 
+  /** Dog-only buttons, and the context icon of the interact button (hand / shovel). */
   setDogMode(isDog: boolean): void {
-    for (const b of this.buttons) if (b.dogOnly) b.gfx.setVisible(this.isTouch && isDog);
+    for (const b of this.buttons) {
+      if (b.dogOnly) b.gfx.setVisible(this.isTouch && isDog);
+      if (b.id === 'interact') b.label?.setText(isDog ? '⛏' : '✋');
+    }
   }
 
   setTouch(isTouch: boolean): void {
     this.isTouch = isTouch;
     for (const b of this.buttons) if (b.touchOnly && !b.dogOnly) b.gfx.setVisible(isTouch);
+  }
+
+  private hit(b: Button, px: number, py: number): boolean {
+    if (b.w && b.h) return Math.abs(px - b.x) <= b.w / 2 + 8 && Math.abs(py - b.y) <= b.h / 2 + 8;
+    return Phaser.Math.Distance.Between(px, py, b.x, b.y) <= b.r * 1.25;
   }
 
   update(): void {
@@ -74,7 +135,7 @@ export class TouchControls {
       let held = false;
       if (this.enabled && b.gfx.visible) {
         for (const p of pointers) {
-          if (Phaser.Math.Distance.Between(p.x, p.y, b.x, b.y) <= b.r * 1.25) {
+          if (this.hit(b, p.x, p.y)) {
             held = true;
             if (p.wasTouch && !this.isTouch) this.setTouch(true);
             break;

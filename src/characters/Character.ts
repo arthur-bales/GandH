@@ -4,6 +4,7 @@ import { SPRITE_MANIFESTS, textureKey, type AnimName } from '../config/animation
 import { DEPTH } from '../config/gameConfig';
 import { AnimationController } from './AnimationController';
 import { registerCharacterAnimations } from './animationRegistry';
+import { bus, EV } from '../core/events';
 import type { InputFrame } from '../input/InputManager';
 import { NO_INPUT } from '../input/InputManager';
 
@@ -34,6 +35,9 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
   private jumpCutDone = false;
   private airJumpsLeft = 0;
   private invulnerable = 0;
+  health: number;
+  /** True during the death animation: locomotion animations are frozen. */
+  dead = false;
   private label?: Phaser.GameObjects.Text;
   /** Disabled while dying / respawning. */
   controlsEnabled = true;
@@ -46,6 +50,7 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
     const tex = hasSprites ? idleTex : Character.ensureDebugTexture(scene, def);
     super(scene, x, y, tex, 0);
     this.def = def;
+    this.health = def.maxHealth;
     this.debugBodyOnly = !hasSprites;
 
     scene.add.existing(this);
@@ -188,7 +193,7 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
     }
     this.wasOnGround = onGround && !jumped;
 
-    this.anim.update(
+    if (!this.dead) this.anim.update(
       { onGround: onGround && !jumped, vx, vy: jumped ? -1 : body.velocity.y, maxSpeed: m.maxSpeed },
       moveX !== 0,
       jumped,
@@ -203,12 +208,32 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
     return this.anim.playAction(name, onComplete);
   }
 
-  hurt(fromX: number): void {
-    if (this.invulnerable > 0) return;
+  /** Hit by a hazard. Returns true if damage was taken (false while invulnerable). */
+  hurt(fromX: number): boolean {
+    if (this.invulnerable > 0 || this.dead) return false;
+    this.takeDamage(1);
     this.invulnerable = 1.2;
-    const dir = Math.sign(this.x - fromX) || -this.facing;
-    this.body.setVelocity(dir * 260, -320);
-    this.playAction('hurt');
+    if (this.health > 0) {
+      const dir = Math.sign(this.x - fromX) || -this.facing;
+      this.body.setVelocity(dir * 260, -320);
+      this.playAction('hurt');
+    }
+    return true;
+  }
+
+  takeDamage(n = 1): void {
+    this.health = Math.max(0, this.health - n);
+    bus.emit(EV.healthChanged, this.id, this.health, this.def.maxHealth);
+  }
+
+  restoreHealth(): void {
+    this.health = this.def.maxHealth;
+    bus.emit(EV.healthChanged, this.id, this.health, this.def.maxHealth);
+  }
+
+  clearBlink(): void {
+    this.invulnerable = 0;
+    this.setAlpha(1);
   }
 
   /** Short invulnerability with blinking (after a respawn). */

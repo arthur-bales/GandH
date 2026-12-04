@@ -77,7 +77,8 @@ export class InteractionSystem {
     if (busy) return;
     if (input.interactPressed) {
       if (this.current && this.current.canInteract(c)) this.current.interact(c);
-      else if (c.has('sniff')) this.sniff(c);
+      else if (this.current) bus.emit(EV.toast, this.current.promptText(c));
+      else bus.emit(EV.toast, c.has('dig') ? 'Rien à creuser ici' : 'Rien à utiliser ici');
     } else if (input.barkPressed && c.has('bark')) {
       this.bark(c);
     } else if (input.sniffPressed && c.has('sniff')) {

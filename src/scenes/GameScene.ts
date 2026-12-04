@@ -100,7 +100,11 @@ export class GameScene extends Phaser.Scene {
       this.physics.add.collider(c, L.oneWays);
       this.physics.add.collider(c, L.movingPlatforms);
       this.physics.add.collider(c, L.crates, (_c, crate) => this.onCrateContact(c, crate as Crate));
-      L.hazards.forEach((h) => this.physics.add.overlap(c, h.zone, () => c.hurt(h.zone.x)));
+      L.hazards.forEach((h) =>
+        this.physics.add.overlap(c, h.zone, () => {
+          if (c.hurt(h.zone.x) && c.health <= 0) this.die(c, false);
+        }),
+      );
       L.checkpoints.forEach((cp) =>
         this.physics.add.overlap(c, cp.zone, () => {
           cp.activate();
@@ -165,20 +169,41 @@ export class GameScene extends Phaser.Scene {
   private checkFalls(): void {
     for (const c of this.chars.characters) {
       if (!c.controlsEnabled || c.y < this.level.def.height + 60) continue;
-      c.controlsEnabled = false;
-      c.body.setAllowGravity(false);
-      c.body.setVelocity(0, 0);
-      c.playAction('death');
-      if (c === this.chars.active) this.cameras.main.flash(250, 255, 255, 255);
-      this.time.delayedCall(650, () => {
-        const r = this.respawn.get(c)!;
-        c.teleport(r.x, r.y - 2);
-        c.body.setAllowGravity(true);
-        c.controlsEnabled = true;
-        c.anim.cancelAction();
-        c.hurtBlink();
-      });
+      this.die(c, true);
     }
+  }
+
+  /**
+   * Removes the character from play and respawns it at its checkpoint.
+   * A pit costs one heart; running out of hearts plays the death animation and
+   * restores full health on respawn.
+   */
+  private die(c: Character, pit: boolean): void {
+    if (!c.controlsEnabled) return;
+    if (pit) c.takeDamage(1);
+    const fatal = c.health <= 0;
+    c.controlsEnabled = false;
+    c.body.setAllowGravity(false);
+    c.body.setVelocity(0, 0);
+    c.clearBlink();
+    if (fatal) {
+      c.dead = true;
+      c.playAction('death');
+    }
+    if (pit && c === this.chars.active) this.cameras.main.flash(250, 255, 255, 255);
+    this.time.delayedCall(fatal ? 1500 : 650, () => {
+      const r = this.respawn.get(c)!;
+      c.teleport(r.x, r.y - 2);
+      c.body.setAllowGravity(true);
+      c.controlsEnabled = true;
+      c.dead = false;
+      c.anim.cancelAction();
+      if (fatal) {
+        c.restoreHealth();
+        bus.emit(EV.toast, `${c.def.displayName} repart du dernier point de passage`);
+      }
+      c.hurtBlink();
+    });
   }
 
   private checkGoal(): void {

@@ -27,7 +27,7 @@ function check(name, ok, info = '') {
   const state = () => G(() => {
     const s = window.__game.scene.getScene('Game');
     const pick = (c) => ({ id: c.id, x: c.x, y: c.y, vx: c.body.velocity.x, vy: c.body.velocity.y, ground: c.onGround,
-      anim: c.anims.currentAnim ? c.anims.currentAnim.key : null, controlled: c.isControlled, action: c.anim.actionName });
+      health: c.health, dead: c.dead, anim: c.anims.currentAnim ? c.anims.currentAnim.key : null, controlled: c.isControlled, action: c.anim.actionName });
     return { active: s.chars.active.id, human: pick(s.chars.byId('human')), dog: pick(s.chars.byId('dog')),
       biscuits: s.collectibles.collected, total: s.collectibles.total, cam: s.cameras.main.scrollX };
   });
@@ -143,6 +143,8 @@ function check(name, ok, info = '') {
   let sawHurt = false;
   for (let i = 0; i < 20; i++) { const st = await state(); if (st.dog.anim === 'dog:hurt') sawHurt = true; await wait(16); }
   check('thorns: hurt animation + knock-back', sawHurt);
+  s = await state();
+  check('thorns cost one heart (3 → 2)', s.dog.health === 2, `health=${s.dog.health}`);
   await wait(1300);
 
   // --- fall in pit → respawn
@@ -150,14 +152,34 @@ function check(name, ok, info = '') {
   s = await state();
   check('falling in a pit respawns the character', s.dog.y <= 921 && s.dog.ground, `y=${s.dog.y.toFixed(0)} x=${s.dog.x.toFixed(0)}`);
 
+  check('falling in a pit costs one heart (2 → 1)', s.dog.health === 1, `health=${s.dog.health}`);
+
+  // --- last heart lost on thorns: death animation, then respawn with full health
+  await teleport('dog', 1180, 920); await wait(150);
+  await hold('d', 500);
+  await wait(300);
+  s = await state();
+  check('losing the last heart triggers the death state', s.dog.dead && s.dog.health === 0, `dead=${s.dog.dead} health=${s.dog.health}`);
+  await wait(2200);
+  s = await state();
+  check('respawn after death restores full health', !s.dog.dead && s.dog.health === 3 && s.dog.ground, `health=${s.dog.health} dead=${s.dog.dead}`);
+
+  // --- interact button with nothing to dig must NOT sniff
+  await teleport('dog', 800, 920); await wait(200);
+  await tap('e'); await wait(200);
+  s = await state();
+  check('E with nothing to dig does not trigger sniff', s.dog.anim !== 'dog:sniff', s.dog.anim);
+  await wait(300);
+
   // --- human falls in the pit: death animation then respawn
   await setActive('human');
+  await G(() => { window.__game.scene.getScene('Game').chars.byId('human').health = 1; });
   await teleport('human', 1470, 900); await wait(900);
   s = await state();
   check('human death animation when falling in a pit', s.human.anim === 'human:death', s.human.anim);
-  await wait(900);
+  await wait(2400);
   s = await state();
-  check('human respawns after death', s.human.ground && s.human.y <= 921, `x=${s.human.x.toFixed(0)}`);
+  check('human respawns after death with full health', s.human.ground && s.human.y <= 921 && s.human.health === 3, `x=${s.human.x.toFixed(0)} health=${s.human.health}`);
   await setActive('dog');
 
   // --- sniff hidden biscuits

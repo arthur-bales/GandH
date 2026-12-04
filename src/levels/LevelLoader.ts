@@ -171,8 +171,12 @@ export class LevelLoader {
     const t = def.theme;
     const cam = scene.cameras.main;
     const sky = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH.background);
-    sky.fillGradientStyle(t.skyTop, t.skyTop, t.skyBottom, t.skyBottom, 1);
-    sky.fillRect(0, 0, cam.width, cam.height);
+    const drawSky = () => {
+      sky.clear();
+      sky.fillGradientStyle(t.skyTop, t.skyTop, t.skyBottom, t.skyBottom, 1);
+      sky.fillRect(0, 0, scene.scale.width, scene.scale.height);
+    };
+    drawSky();
     // Parallax layers are screen-sized tile sprites whose tile offset follows the camera.
     const add = (key: string, y: number, h: number, factor: number) => {
       const obj = scene.add.tileSprite(0, y, cam.width, h, key).setOrigin(0, 0).setScrollFactor(0).setDepth(DEPTH.parallax);
@@ -182,5 +186,13 @@ export class LevelLoader {
     const horizon = cam.height * 0.66; // roughly where the ground line sits on screen
     add(`${t.tileset}_hills_far`, horizon - 190, 200, 0.2);
     add(`${t.tileset}_hills_near`, horizon - 140, 160, 0.4);
+
+    // keep the backdrop covering the whole screen when the window / orientation changes
+    const onResize = () => {
+      drawSky();
+      level.parallax.forEach((p) => p.obj.setSize(scene.scale.width, p.obj.height));
+    };
+    scene.scale.on(Phaser.Scale.Events.RESIZE, onResize);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.scale.off(Phaser.Scale.Events.RESIZE, onResize));
   }
 }

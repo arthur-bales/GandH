@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { bus, EV } from '../core/events';
-import { CHARACTERS, type CharacterId } from '../config/characters';
+import { CHARACTER_ORDER, CHARACTERS, type CharacterId } from '../config/characters';
 import { TouchControls } from '../ui/TouchControls';
 import type { GameScene } from './GameScene';
 
@@ -17,6 +17,7 @@ export class UIScene extends Phaser.Scene {
   private overlay?: Phaser.GameObjects.Container;
   private paused = false;
   private isTouch = false;
+  private hearts = new Map<CharacterId, { g: Phaser.GameObjects.Graphics; name: Phaser.GameObjects.Text; dot: Phaser.GameObjects.Graphics; y: number }>();
 
   constructor() {
     super('UI');
@@ -33,6 +34,9 @@ export class UIScene extends Phaser.Scene {
     pill.fillStyle(0x2b2340, 0.55).fillRoundedRect(16, 16, 190, 56, 28);
     this.add.image(48, 44, 'biscuit').setScale(1.05);
     this.biscuitText = this.add.text(78, 44, '0 / 0', { fontFamily: FONT, fontSize: '28px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0, 0.5);
+
+    // --- health: one row of hearts per character
+    this.buildHealthPanel();
 
     // --- active character (top-centre)
     const bg = this.add.graphics();
@@ -67,6 +71,11 @@ export class UIScene extends Phaser.Scene {
       if (n > 0) this.tweens.add({ targets: this.biscuitText, scale: { from: 1.3, to: 1 }, duration: 250, ease: 'Back.easeOut' });
     };
     const onChar = (id: CharacterId) => this.setCharacter(id);
+    const onHealth = (id: CharacterId, hp: number, max: number) => this.setHealth(id, hp, max, true);
+    bus.on(EV.healthChanged, onHealth);
+    // the window / orientation changed: rebuild the layout for the new screen width
+    const onResize = () => this.scene.restart();
+    this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
     const onToast = (t: string) => this.toast(t);
     const onComplete = (r: { collected: number; total: number; time: number }) => this.showComplete(r);
     bus.on(EV.biscuitsChanged, onBiscuits);
@@ -75,6 +84,8 @@ export class UIScene extends Phaser.Scene {
     bus.on(EV.levelComplete, onComplete);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       bus.off(EV.biscuitsChanged, onBiscuits);
+      bus.off(EV.healthChanged, onHealth);
+      this.scale.off(Phaser.Scale.Events.RESIZE, onResize);
       bus.off(EV.activeCharacterChanged, onChar);
       bus.off(EV.toast, onToast);
       bus.off(EV.levelComplete, onComplete);
@@ -90,12 +101,51 @@ export class UIScene extends Phaser.Scene {
     });
 
     const game = this.game.scene.getScene('Game') as GameScene;
-    if (game?.chars) this.setCharacter(game.chars.active.id);
+    if (game?.chars) {
+      this.setCharacter(game.chars.active.id);
+      game.chars.characters.forEach((c) => this.setHealth(c.id, c.health, c.def.maxHealth, false));
+    }
+    if (this.scene.isPaused('Game')) this.togglePause(); // restarted while paused (rotation): show the menu again
     if (game?.collectibles) this.biscuitText.setText(`${game.collectibles.collected} / ${game.collectibles.total}`);
+  }
+
+  private buildHealthPanel(): void {
+    this.hearts.clear();
+    const rowH = 34;
+    const panel = this.add.graphics();
+    panel.fillStyle(0x2b2340, 0.55).fillRoundedRect(16, 80, 190, CHARACTER_ORDER.length * rowH + 12, 18);
+    CHARACTER_ORDER.forEach((id, i) => {
+      const y = 80 + 6 + i * rowH + rowH / 2;
+      const def = CHARACTERS[id];
+      const dot = this.add.graphics();
+      dot.fillStyle(def.uiColor, 1).fillCircle(34, y, 8);
+      const name = this.add.text(48, y, def.displayName, { fontFamily: FONT, fontSize: '15px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0, 0.5);
+      this.hearts.set(id, { g: this.add.graphics(), name, dot, y });
+    });
+  }
+
+  private setHealth(id: CharacterId, hp: number, max: number, animate: boolean): void {
+    const row = this.hearts.get(id);
+    if (!row) return;
+    row.g.clear();
+    for (let i = 0; i < max; i++) {
+      const x = 134 + i * 24;
+      const full = i < hp;
+      row.g.fillStyle(full ? 0xe63946 : 0x1a1428, full ? 1 : 0.55);
+      const r = 8;
+      row.g.fillCircle(x - r / 2, row.y - 2, r / 2 + 1).fillCircle(x + r / 2, row.y - 2, r / 2 + 1);
+      row.g.fillTriangle(x - r - 0.5, row.y - 0.5, x + r + 0.5, row.y - 0.5, x, row.y + r + 1);
+      if (full) row.g.fillStyle(0xff8a95, 0.9).fillCircle(x - r / 2 - 1, row.y - 4, 1.8);
+    }
+    if (animate) this.tweens.add({ targets: row.g, alpha: { from: 0.2, to: 1 }, duration: 420, yoyo: false, ease: 'Cubic.easeOut' });
   }
 
   private setCharacter(id: CharacterId): void {
     const def = CHARACTERS[id];
+    // highlight the controlled character in the health panel, and label the switch button with the OTHER one
+    this.hearts.forEach((row, rid) => row.name.setAlpha(rid === id ? 1 : 0.55));
+    const other = CHARACTER_ORDER.find((c) => c !== id);
+    if (other) this.touch?.setSwitchTarget(other);
     this.charText.setText(`${def.displayName}  ${this.isTouch ? '' : '· TAB'}`);
     this.charDot.clear().fillStyle(def.uiColor, 1).fillCircle(-104, 0, 12).lineStyle(3, 0xffffff, 1).strokeCircle(-104, 0, 12);
     this.tweens.add({ targets: this.charPill, scale: { from: 1.15, to: 1 }, duration: 220, ease: 'Back.easeOut' });
@@ -165,7 +215,17 @@ export class UIScene extends Phaser.Scene {
       { label: 'Reprendre', action: () => this.togglePause() },
       { label: 'Recommencer', action: () => this.restart() },
       { label: 'Voir les animations', action: () => this.openAnimViewer() },
+      ...(document.fullscreenEnabled ? [{ label: 'Plein écran', action: () => this.toggleFullscreen() }] : []),
     ]);
+  }
+
+  private toggleFullscreen(): void {
+    try {
+      if (document.fullscreenElement) void document.exitFullscreen();
+      else void document.documentElement.requestFullscreen().catch(() => {});
+    } catch {
+      /* refused by the host page: nothing to do */
+    }
   }
 
   private restart(): void {

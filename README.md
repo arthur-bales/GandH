@@ -66,7 +66,7 @@ Pour ajouter un niveau : créer `src/levels/<nom>.ts` et l'enregistrer dans `src
 
 ## Validation
 
-`npm run dev` puis `npm run playtest` : pilote le vrai jeu dans Chromium au clavier et vérifie 50 points
+`npm run dev` puis `npm run playtest` : pilote le vrai jeu dans Chromium au clavier et vérifie 55 points
 (planches, animations, déplacements, saut, absence de double saut, switching, caméra, biscuits, caisse,
 levier, tunnel, creusement, aboiement, flair, plateforme mobile, chute/réapparition, arrivée).
 
@@ -76,7 +76,8 @@ Checklist :
 - [x] Idle / run / jump / fall / landing / hurt / interact / death (Georges) ; bark / sniff / dig (Harley)
 - [x] Déplacement, accélération / décélération, saut à hauteur variable, double saut désactivé
 - [x] Sol détecté, pas de traversée des plateformes, plateformes traversables par-dessous
-- [x] Chute dans un trou → animation de mort → réapparition au dernier checkpoint
+- [x] Vies : 3 cœurs par personnage (ronces −1, trou −1) ; à 0 → animation de mort → réapparition au dernier checkpoint avec 3 cœurs
+- [x] Plein écran : la largeur du jeu s'adapte au ratio de l'écran / à la rotation (pas de bandes noires)
 - [x] Switching dans les deux sens, positions conservées, caméra qui glisse vers le personnage actif
 - [x] Biscuits ramassés par les deux personnages, compteur, biscuits cachés révélés par le flair
 - [x] Caisse poussée par Georges uniquement, levier par Georges uniquement, tunnel par Harley uniquement

@@ -1,6 +1,9 @@
 /** Global, level-independent settings. */
-export const GAME_WIDTH = 1280;
+/** Fixed logical height; the width adapts to the screen ratio (no black bars). */
 export const GAME_HEIGHT = 720;
+export const GAME_WIDTH_DEFAULT = 1280;
+export const GAME_WIDTH_MIN = 1000; // ~ 4:3 tablets
+export const GAME_WIDTH_MAX = 1800; // ~ 21:9
 
 export const DEBUG = {
   /** Draw Arcade bodies (toggle in game with F1). */
