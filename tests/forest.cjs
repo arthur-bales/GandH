@@ -53,6 +53,24 @@ function check(name, ok, info = '') {
   check('forest textures loaded', tex.length === 0, tex.join(','));
   check('biscuit total', L.total >= 18, `${L.total}`);
 
+  // --- every floating platform / ledge is within Harley's jump: a step of at most (jump height - 23) px up
+  // from a platform within 220 px sideways, or a bounce pad close enough that launches high enough
+  const unreachable = await G_(() => {
+    const sc = window.__game.scene.getScene('Game');
+    const def = sc.level.def;
+    const jump = sc.chars.active.def.movement.jumpHeight - 23;
+    const pads = def.objects.filter((o) => o.type === 'bouncePad');
+    const gap = (a, b) => Math.max(0, Math.max(a.x, b.x) - Math.min(a.x + a.width, b.x + b.width));
+    const groundTop = Math.max(...def.platforms.map((q) => q.y));
+    const mustReach = def.platforms.filter((p) => p.oneWay || (p.y > 500 && p.y < 800));
+    return mustReach.filter((p) => {
+      const step = def.platforms.some((q) => q !== p && q.y > p.y && q.y - p.y <= jump && gap(p, q) <= 220);
+      const pad = pads.some((o) => gap(p, { x: o.x, width: 0 }) <= 220 && o.height >= groundTop - p.y + 10);
+      return !(step || pad);
+    }).map((p) => `${p.sprite ?? p.style}@${p.x},${p.y}`);
+  });
+  check("all floating platforms are within Harley's jump", unreachable.length === 0, unreachable.join(' '));
+
   // --- run & jump
   let d = await dog();
   const x0 = d.x;
@@ -129,8 +147,11 @@ function check(name, ok, info = '') {
   await hold('d', 700); await wait(2200);
   L = await level();
   check('reaching Georges completes the level', L.finished);
-  const endTexts = await G_(() => window.__game.scene.getScene('UI').children.list.flatMap((o) => (o.list ? o.list : [o])).filter((o) => o.type === 'Text').map((o) => o.text));
-  check('reunion panel shown', endTexts.includes('Retrouvailles !') && endTexts.some((t) => t.includes('Harley a retrouvé Georges')));
+  const endTexts = await G_(() => {
+    const flat = (l) => l.flatMap((o) => (o.list ? flat(o.list) : [o]));
+    return flat(window.__game.scene.getScene('UI').children.list).filter((o) => o.type === 'Text').map((o) => o.text);
+  });
+  check('end screen shown with Niveau suivant', endTexts.some((t) => t.includes('Niveau suivant')) && endTexts.includes('Rejouer'));
   await page.screenshot({ path: process.env.SHOT || '/tmp/forest-end.png' });
 
   check('no errors in the console', errors.length === 0, errors.slice(0, 5).join(' | '));

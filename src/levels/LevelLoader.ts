@@ -253,8 +253,10 @@ export class LevelLoader {
       return;
     }
     const depth = d.layer === 'back' ? DEPTH.platforms - 5 : d.layer === 'front' ? DEPTH.foreground : DEPTH.objects - 3;
+    // trees get planted: their root tips would otherwise float on the grass line
+    const sink = (d.sink ?? (d.key.startsWith('tree_') ? (d.key === 'tree_small' ? 14 : 30) : 0)) * (d.scale ?? 1);
     const img = scene.add
-      .image(d.x, d.y, key)
+      .image(d.x, d.y + (d.anchor === 'top' ? 0 : sink), key)
       .setOrigin(0.5, d.anchor === 'top' ? 0 : 1)
       .setScale(d.scale ?? 1, d.scaleY ?? d.scale ?? 1)
       .setFlipX(!!d.flipX)

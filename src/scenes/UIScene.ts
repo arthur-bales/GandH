@@ -317,12 +317,79 @@ export class UIScene extends Phaser.Scene {
     this.touch.enabled = false;
     const m = Math.floor(r.time / 60);
     const s = Math.floor(r.time % 60).toString().padStart(2, '0');
-    // with a story ending, let the reunion play a moment before the panel
+    // with a story ending, let the reunion play a moment before the end screen
     this.time.delayedCall(r.title ? 1600 : 400, () => {
+      const def = (this.scene.get('Game') as GameScene).level.def;
+      const image = def.story?.outroImage;
+      if (image && this.textures.exists(image)) {
+        this.overlay = this.endScreen(image, r, `${m}:${s}`, def.next);
+        return;
+      }
       this.overlay = this.panel(r.title ?? 'Niveau terminé !', [...(r.lines ?? []), `Biscuits : ${r.collected} / ${r.total}`, `Temps : ${m}:${s}`], [
         { label: 'Rejouer', action: () => this.restart() },
         { label: 'Menu principal', action: () => this.toTitle() },
       ]);
     });
   }
+
+  /**
+   * Illustrated end-of-level screen: the picture fits the screen (its sides are
+   * filled with a darkened copy), stats on the left, then Niveau suivant /
+   * Rejouer / Menu principal.
+   */
+  private endScreen(image: string, r: LevelResult, time: string, next?: string): Phaser.GameObjects.Container {
+    const { width: W, height: H } = this.scale;
+    const c = this.add.container(0, 0).setDepth(200).setAlpha(0);
+    const tex = this.textures.get(image).getSourceImage() as HTMLImageElement;
+    const fill = this.add.image(W / 2, H / 2, image).setTint(0x4a4a5c);
+    fill.setScale(Math.max(W / tex.width, H / tex.height));
+    const pic = this.add.image(W / 2, H / 2, image);
+    const sc = Math.min(W / tex.width, H / tex.height);
+    pic.setScale(sc);
+    const left = W / 2 - (tex.width * sc) / 2;
+    const picW = tex.width * sc;
+    const block = this.add.rectangle(0, 0, W, H, 0x000000, 0).setOrigin(0).setInteractive(); // swallows clicks
+    c.add([fill, pic, block]);
+
+    const cx = left + picW * 0.28;
+    // stats
+    const st = this.add.text(0, 0, `Biscuits : ${r.collected} / ${r.total}\nTemps : ${time}`, { fontFamily: FONT, fontSize: '30px', fontStyle: 'bold', color: '#fff3c4', stroke: '#2b2340', strokeThickness: 6, align: 'center', lineSpacing: 6 }).setOrigin(0.5);
+    const sw = st.width + 44;
+    const sh = st.height + 28;
+    const sbox = this.add.graphics();
+    sbox.fillStyle(0x1a1428, 0.9).fillRect(-sw / 2, -sh / 2, sw, sh).lineStyle(4, 0xffd166, 1).strokeRect(-sw / 2 + 3, -sh / 2 + 3, sw - 6, sh - 6);
+    c.add(this.add.container(cx, H * 0.4, [sbox, st]));
+
+    // buttons
+    const btn = (y: number, label: string, primary: boolean, action: () => void) => {
+      const bw = 340;
+      const bh = 58;
+      const g = this.add.graphics();
+      g.fillStyle(0x1a1428, 1).fillRect(-bw / 2 - 4, -bh / 2 - 4, bw + 8, bh + 8);
+      g.fillStyle(primary ? 0xffd166 : 0xfff3c4, 1).fillRect(-bw / 2, -bh / 2, bw, bh);
+      g.fillStyle(0xffffff, 0.45).fillRect(-bw / 2, -bh / 2, bw, 8);
+      const t = this.add.text(0, 0, label, { fontFamily: FONT, fontSize: '26px', fontStyle: 'bold', color: '#2b2340' }).setOrigin(0.5);
+      const b = this.add.container(cx, y, [g, t]).setSize(bw, bh).setInteractive({ useHandCursor: true });
+      b.on('pointerdown', action);
+      b.on('pointerover', () => b.setScale(1.04));
+      b.on('pointerout', () => b.setScale(1));
+      c.add(b);
+    };
+    btn(H * 0.55, 'Niveau suivant  ▶', true, () => {
+      if (next) this.startLevel(next);
+      else this.toast('Le prochain niveau arrive bientôt !');
+    });
+    btn(H * 0.55 + 80, 'Rejouer', false, () => this.restart());
+    btn(H * 0.55 + 160, 'Menu principal', false, () => this.toTitle());
+
+    this.tweens.add({ targets: c, alpha: 1, duration: 600, ease: 'Cubic.easeOut' });
+    return c;
+  }
+
+  private startLevel(id: string): void {
+    this.closeOverlay();
+    this.paused = false;
+    this.touch.enabled = true;
+    this.touch.releaseAll();
+    (this.scene.get('Game') as GameScene).startLevel(id);  }
 }

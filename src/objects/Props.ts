@@ -11,14 +11,14 @@ export class Hazard {
 
   constructor(private scene: Phaser.Scene, x: number, y: number, w: number, h: number, skin?: string) {
     if (skin) {
-      // wolf traps: one every ~128 px, alternating orientation; they snap shut when they hurt
+      // wolf traps: ~100 px wide to look at, but a narrower hitbox (the zone below) so they stay easy to jump over
       const closed = skin.replace('_open', '_closed');
       if (closed !== skin && scene.textures.exists(closed)) this.closedKey = closed;
-      const n = Math.max(1, Math.round(w / 128));
+      const n = Math.max(1, Math.round(w / 100));
       for (let i = 0; i < n; i++) {
         const px = x + (w / n) * (i + 0.5);
         const img = scene.add.image(px, y + h + 3, skin).setOrigin(0.5, 1).setDepth(DEPTH.objects);
-        const scale = Math.min(1, ((w / n) / img.width) * 1.25); // slightly wider than its slot: reads better
+        const scale = Math.min(1, 100 / img.width);
         img.setScale(scale).setFlipX(i % 2 === 1);
         highlight(scene, img, HIGHLIGHT.danger, 3.5);
         this.traps.push({ img, openKey: skin, scale });

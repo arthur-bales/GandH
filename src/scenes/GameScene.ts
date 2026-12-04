@@ -271,6 +271,11 @@ export class GameScene extends Phaser.Scene {
     if (this.npcs.size) a.playAction('bark');
   }
 
+  /** Switches to another level (end screen's "Niveau suivant"). */
+  startLevel(id: string): void {
+    this.scene.restart({ levelId: id });
+  }
+
   restartLevel(): void {
     this.scene.restart({ levelId: this.levelId });
   }

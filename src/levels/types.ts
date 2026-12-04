@@ -42,6 +42,8 @@ export interface DecorDef {
   anchor?: 'bottom' | 'top';
   tint?: number;
   alpha?: number;
+  /** px (in source-texture units) the sprite is sunk into the ground, so roots are hidden behind the terrain. */
+  sink?: number;
   /** Slow sway (leaves, vines). */
   sway?: boolean;
 }
@@ -123,7 +125,15 @@ export interface LevelDefinition {
   npcs?: NpcDef[];
   decor?: DecorDef[];
   /** Story text: shown when the level starts / on the end panel. */
-  story?: { intro: string[]; outroTitle: string; outro: string[] };
+  story?: {
+    intro: string[];
+    outroTitle: string;
+    outro: string[];
+    /** Full-screen end picture (texture key) shown instead of the plain panel. */
+    outroImage?: string;
+  };
+  /** Level started by the end screen's "Niveau suivant" button (none yet: the button stays disabled). */
+  next?: string;
   platforms: PlatformDef[];
   objects: LevelObjectDef[];
 }

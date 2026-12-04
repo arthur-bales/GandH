@@ -3,6 +3,7 @@
 Title-screen assets:
   art/source/ui/title_bg.jpg    -> public/assets/backgrounds/title_bg.webp   (resized, lossy q90)
   art/source/ui/title_logo.jpg  -> public/assets/ui/title_logo.webp          (green keyed, cropped, lossless)
+  art/source/ui/end_forest.jpg  -> public/assets/backgrounds/end_forest.webp  (level 1 end screen, q90)
 """
 import os
 import numpy as np
@@ -21,6 +22,15 @@ def process_bg():
     os.makedirs(os.path.dirname(out), exist_ok=True)
     im.save(out, "WEBP", quality=90, method=6)
     print("bg  ->", im.size, os.path.getsize(out) // 1024, "KB")
+
+
+def process_end():
+    im = Image.open(os.path.join(SRC, "end_forest.jpg")).convert("RGB")
+    w = 1920
+    im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+    out = os.path.join(ROOT, "public/assets/backgrounds/end_forest.webp")
+    im.save(out, "WEBP", quality=90, method=6)
+    print("end ->", im.size, os.path.getsize(out) // 1024, "KB")
 
 
 def process_logo():
@@ -52,3 +62,4 @@ def process_logo():
 if __name__ == "__main__":
     process_bg()
     process_logo()
+    process_end()
