@@ -17,6 +17,10 @@ interface Button {
   gfx: Phaser.GameObjects.Container;
   bg: Phaser.GameObjects.Graphics;
   label?: Phaser.GameObjects.Text;
+  /** Pixel-art skin (replaces the drawn circle + label when its texture is loaded). */
+  img?: Phaser.GameObjects.Image;
+  /** The skin is only used in dog mode (the human keeps the drawn button). */
+  skinDogMode?: boolean;
   color: number;
   /** Only shown on touch devices (switch & pause are always visible). */
   touchOnly: boolean;
@@ -41,13 +45,13 @@ export class TouchControls {
   constructor(private scene: Phaser.Scene, private isTouch: boolean) {
     const { width: W, height: H } = scene.scale;
     scene.input.addPointer(4);
-    this.add('left', 110, H - 110, 66, '◀', 0xffffff, true);
-    this.add('right', 270, H - 110, 66, '▶', 0xffffff, true);
-    this.add('jump', W - 120, H - 120, 74, '⤒', 0x8ecae6, true);
-    this.add('interact', W - 270, H - 90, 56, '✋', 0xffd166, true);
-    this.add('sniff', W - 250, H - 230, 44, '👃', 0xb7e4c7, true, true);
-    this.add('bark', W - 130, H - 270, 44, '🔊', 0xffadad, true, true);
-    this.add('pause', W - 52, 52, 34, 'II', 0xffffff, false);
+    this.add('left', 110, H - 110, 66, '◀', 0xffffff, true, false, 'btn_left');
+    this.add('right', 270, H - 110, 66, '▶', 0xffffff, true, false, 'btn_right');
+    this.add('jump', W - 120, H - 120, 74, '⤒', 0x8ecae6, true, false, 'btn_jump');
+    this.add('interact', W - 275, H - 95, 56, '✋', 0xffd166, true, false, 'btn_dig', true); // dog: dig skin
+    this.add('sniff', W - 260, H - 235, 52, '👃', 0xb7e4c7, true, true, 'btn_sniff');
+    this.add('bark', W - 130, H - 280, 52, '🔊', 0xffadad, true, true, 'btn_bark');
+    this.add('pause', W - 85, 48, 34, 'II', 0xffffff, false, false, 'btn_pause');
     this.buildSwitchButton(W - 235, 52);
   }
 
@@ -87,17 +91,45 @@ export class TouchControls {
     }
   }
 
-  private add(id: ButtonId, x: number, y: number, r: number, label: string, color: number, touchOnly: boolean, dogOnly = false): void {
+  private add(id: ButtonId, x: number, y: number, r: number, label: string, color: number, touchOnly: boolean, dogOnly = false, skin?: string, skinDogMode = false): void {
     const bg = this.scene.add.graphics();
     const txt = this.scene.add.text(0, 0, label, { fontFamily: 'system-ui, sans-serif', fontSize: `${Math.round(r * 0.75)}px`, fontStyle: 'bold', color: '#2b2340' }).setOrigin(0.5);
     const gfx = this.scene.add.container(x, y, [bg, txt]).setDepth(100);
-    const b: Button = { id, x, y, r, gfx, bg, label: txt, color, touchOnly, dogOnly, held: false };
+    const b: Button = { id, x, y, r, gfx, bg, label: txt, color, touchOnly, dogOnly, held: false, skinDogMode };
+    if (skin && this.scene.textures.exists(skin)) {
+      const img = this.scene.add.image(0, 0, skin);
+      gfx.add(img);
+      b.img = img;
+      if (id === 'pause') {
+        // wide pill: the hit area follows the picture
+        b.w = 132;
+        b.h = Math.round((132 * img.height) / img.width);
+        img.setDisplaySize(b.w, b.h);
+      } else {
+        img.setDisplaySize((2 * r * img.width) / Math.max(img.width, img.height), (2 * r * img.height) / Math.max(img.width, img.height));
+      }
+      this.refreshSkin(b, !skinDogMode);
+    }
     this.draw(b);
     gfx.setVisible(!touchOnly || this.isTouch);
     this.buttons.push(b);
   }
 
+  /** Shows the pixel-art skin (or the drawn fallback button when `useSkin` is false). */
+  private refreshSkin(b: Button, useSkin: boolean): void {
+    if (!b.img) return;
+    b.img.setVisible(useSkin);
+    b.bg.setVisible(!useSkin);
+    b.label?.setVisible(!useSkin);
+  }
+
   private draw(b: Button): void {
+    if (b.img?.visible) {
+      b.bg.clear();
+      b.img.setTint(b.held ? 0xbbbbbb : 0xffffff);
+      b.gfx.setScale(b.held ? 0.94 : 1);
+      return;
+    }
     b.bg.clear();
     if (b.w && b.h) {
       b.bg.fillStyle(0x2b2340, b.held ? 0.6 : 0.35).fillRoundedRect(-b.w / 2 - 4, -b.h / 2 - 4, b.w + 8, b.h + 8, b.h / 2 + 4);
@@ -114,7 +146,11 @@ export class TouchControls {
   setDogMode(isDog: boolean): void {
     for (const b of this.buttons) {
       if (b.dogOnly) b.gfx.setVisible(this.isTouch && isDog);
-      if (b.id === 'interact') b.label?.setText(isDog ? '⛏' : '✋');
+      if (b.id === 'interact') {
+        b.label?.setText(isDog ? '⛏' : '✋');
+        this.refreshSkin(b, isDog);
+        this.draw(b);
+      }
     }
   }
 

@@ -1,0 +1,37 @@
+{
+  "pause": {
+    "file": "assets/ui/btn_pause.webp",
+    "w": 256,
+    "h": 122
+  },
+  "jump": {
+    "file": "assets/ui/btn_jump.webp",
+    "w": 247,
+    "h": 256
+  },
+  "sniff": {
+    "file": "assets/ui/btn_sniff.webp",
+    "w": 256,
+    "h": 252
+  },
+  "dig": {
+    "file": "assets/ui/btn_dig.webp",
+    "w": 256,
+    "h": 256
+  },
+  "bark": {
+    "file": "assets/ui/btn_bark.webp",
+    "w": 256,
+    "h": 252
+  },
+  "left": {
+    "file": "assets/ui/btn_left.webp",
+    "w": 256,
+    "h": 252
+  },
+  "right": {
+    "file": "assets/ui/btn_right.webp",
+    "w": 256,
+    "h": 252
+  }
+}

@@ -56,6 +56,9 @@ Les planches sources (fond vert) sont dans `art/source/<personnage>/<animation>.
 Réglages (fps, boucle, frames utilisées, fallback, priorité) : `src/config/animations.ts`.
 Physique et capacités : `src/config/characters.ts`. Touches : `src/config/controls.ts`.
 
+Boutons tactiles pixel art : `python3 tools/process_buttons.py` (planche `art/source/ui/buttons.jpg` → `public/assets/ui/btn_*.webp` ;
+le bouton « gueet » de la planche n'est pas utilisé).
+
 ## Décors de la forêt
 
 `npm run decor` (`tools/process_forest.py`, sources dans `art/source/forest/`) :
