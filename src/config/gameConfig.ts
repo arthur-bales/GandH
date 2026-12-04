@@ -15,6 +15,8 @@ export const DEBUG = {
 };
 
 export const CAMERA = {
+  /** >1 = closer to the player (the visible world area shrinks by this factor). */
+  zoom: 1.3,
   lerpX: 0.12,
   lerpY: 0.12,
   /** Horizontal look-ahead in the facing direction (px). */

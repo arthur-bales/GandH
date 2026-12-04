@@ -7,10 +7,10 @@ import { THEMES } from './themes';
  * Pure data. Ground top is at y = G; terrain is drawn with 64 px tiles.
  *
  *  A  0–1570     start, first jumps, island, hidden biscuit (sniff), small pit
- *  B  1570–3520  carnivorous plants, dig spot, bounce mushroom to a high ledge
+ *  B  1570–3520  wolf traps, dig spot, bounce mushroom to a high ledge
  *  C  3520–4800  burrow under a cliff (tunnel), rune stone (bark) opening a door
  *  D  4800–5600  river gorge crossed on drifting logs
- *  E  5600–7680  islands, last plants, bonus mushroom, Georges!
+ *  E  5600–7680  islands, last trap, bonus mushroom, Georges!
  */
 const G = 896;
 const BOTTOM = 1280;
@@ -71,10 +71,10 @@ export const forest1: LevelDefinition = {
     { type: 'biscuit', x: 1300, y: G - 60, hidden: true },
     { type: 'biscuit', x: 1488, y: G - 160 },
 
-    // B — plants, digging, mushroom
+    // B — wolf traps, digging, mushroom
     { type: 'checkpoint', x: 1660, y: G, skin: 'lantern_green' },
-    { type: 'sign', x: 1820, y: G, skin: 'sign_warning', text: 'Attention aux plantes\ncarnivores : saute par-dessus !' },
-    { type: 'hazard', x: 1984, y: G - 56, width: 128, height: 56, skin: 'plant_biter' },
+    { type: 'sign', x: 1820, y: G, skin: 'sign_warning', text: 'Attention aux pièges\nà loup : saute par-dessus !' },
+    { type: 'hazard', x: 1984, y: G - 30, width: 128, height: 30, skin: 'trap_open' },
     { type: 'biscuit', x: 2048, y: G - 190 },
     { type: 'sign', x: 2260, y: G, skin: 'sign_moss', text: 'De la terre fraîche…\nE : creuser' },
     { type: 'digSpot', x: 2400, y: G, reward: 'biscuit' },
@@ -108,7 +108,7 @@ export const forest1: LevelDefinition = {
     { type: 'biscuit', x: 6205, y: G - 350 },
     { type: 'biscuit', x: 6435, y: G - 220 },
     { type: 'biscuit', x: 6560, y: G - 60, hidden: true },
-    { type: 'hazard', x: 6680, y: G - 56, width: 128, height: 56, skin: 'plant_biter_red' },
+    { type: 'hazard', x: 6680, y: G - 30, width: 128, height: 30, skin: 'trap_open' },
     { type: 'bouncePad', x: 6930, y: G, height: 470, skin: 'mushroom_teal', scale: 1.2 },
     { type: 'biscuit', x: 7085, y: G - 510 },
     { type: 'sign', x: 7120, y: G, skin: 'signpost', text: 'On entend quelqu’un…\nCe serait Georges ?' },

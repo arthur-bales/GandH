@@ -15,7 +15,7 @@ URL utiles : `?anims` ouvre directement le banc de test des animations, `?play` 
 
 Harley s'est perdu dans la forêt et doit retrouver Georges, qui l'attend au bout du niveau. Seul Harley
 est jouable (le bouton de changement de personnage est masqué). Au programme : flair (biscuits cachés),
-plantes carnivores, creusement, champignon rebondissant vers une corniche, terrier sous une falaise,
+pièges à loup, creusement, champignon rebondissant vers une corniche, terrier sous une falaise,
 pierre runique qu'un aboiement réveille pour ouvrir une porte, rondins qui dérivent au-dessus d'un ravin,
 puis les retrouvailles. 21 biscuits. Données : `src/levels/forest1.ts`.
 
@@ -66,11 +66,12 @@ le bouton « gueet » de la planche n'est pas utilisé).
 - `platforms.jpg` : la grille de terrain 8×3 (cellules de 256 px) devient un atlas de 13 tuiles 128 px
   (herbe / terre / terre profonde, bords gauche et droit, variantes) affiché en tuiles de 64 px ;
   le reste de la planche (îlots, rondins, champignons, herbes, lianes…) est découpé par cellule ;
-- `props.jpg` : arbres, souches, panneaux, lanternes, pierre runique, plantes carnivores, portes,
+- `props.jpg` : arbres, souches, panneaux, lanternes, pierre runique, pièges à loup, portes,
   clôtures, coffres… repérés par composantes connexes et nommés par un point de la planche ;
 - tout est détouré du fond vert, dé-verdi sur les contours, recadré et exporté en WebP à la même densité
   (×0,5) dans `public/assets/props/forest/` ; `background.jpg` → `public/assets/backgrounds/forest_bg.webp`
   (fond plein écran avec parallaxe lente) ;
+- `traps.jpg` : pièges à loup ouvert / refermé (la ligne de sol qui les relie est retirée) ;
 - manifeste `src/config/generated/forest.assets.json` : tailles + ligne de marche de chaque objet
   (pour poser les personnages sur les îlots, rondins et champignons).
 

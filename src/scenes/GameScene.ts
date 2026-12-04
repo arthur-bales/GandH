@@ -126,7 +126,10 @@ export class GameScene extends Phaser.Scene {
       this.physics.add.collider(c, L.crates, (_c, crate) => this.onCrateContact(c, crate as Crate));
       L.hazards.forEach((h) =>
         this.physics.add.overlap(c, h.zone, () => {
-          if (c.hurt(h.zone.x) && c.health <= 0) this.die(c, false);
+          if (c.hurt(h.zone.x)) {
+            h.snap();
+            if (c.health <= 0) this.die(c, false);
+          }
         }),
       );
       L.bouncePads.forEach((bp) => this.physics.add.collider(c, bp.zone, () => bp.onContact(c)));

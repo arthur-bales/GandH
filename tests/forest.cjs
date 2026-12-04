@@ -48,7 +48,7 @@ function check(name, ok, info = '') {
     return { texts, switchVisible: u.touch.switchBtn.gfx.visible }; });
   check('switch button hidden (single character)', !ui.switchVisible);
   check('story intro shown', ui.texts.some((t) => t.includes('perdu dans la forêt')));
-  const tex = await G_(() => ['forest_bg', 'forest_tiles', 'forest_plant_biter', 'forest_runestone', 'forest_door_arch', 'forest_mushroom_purple_big', 'forest_log_long1']
+  const tex = await G_(() => ['forest_bg', 'forest_tiles', 'forest_trap_open', 'forest_trap_closed', 'forest_runestone', 'forest_door_arch', 'forest_mushroom_purple_big', 'forest_log_long1']
     .filter((k) => !window.__game.textures.exists(k)));
   check('forest textures loaded', tex.length === 0, tex.join(','));
   check('biscuit total', L.total >= 18, `${L.total}`);
@@ -67,11 +67,11 @@ function check(name, ok, info = '') {
   await page.keyboard.press('r'); await wait(1500);
   check('sniff reveals a hidden biscuit', (await level()).hidden < h0, `${h0} → ${(await level()).hidden}`);
 
-  // --- carnivorous plants hurt
+  // --- wolf traps hurt
   await teleport(1900, G); await wait(300);
   const hp0 = (await dog()).health;
   await hold('d', 450); await wait(300);
-  check('carnivorous plant hurts Harley', (await dog()).health < hp0);
+  check('wolf trap hurts Harley', (await dog()).health < hp0);
   await G_(() => window.__game.scene.getScene('Game').chars.active.restoreHealth());
 
   // --- dig

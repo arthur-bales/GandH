@@ -1,27 +1,52 @@
 import Phaser from 'phaser';
-import { HIGHLIGHT, highlight } from '../utils/highlight';
+import { HIGHLIGHT, highlight, unhighlight } from '../utils/highlight';
 import { DEPTH, FONT } from '../config/gameConfig';
 
-/** Damaging zone (thorns…). */
+/** Damaging zone (thorns, wolf traps…). */
 export class Hazard {
   readonly zone: Phaser.GameObjects.Zone;
-  constructor(scene: Phaser.Scene, x: number, y: number, w: number, h: number, skin?: string) {
+  private traps: { img: Phaser.GameObjects.Image; openKey: string; scale: number }[] = [];
+  private closedKey?: string;
+  private snapping = false;
+
+  constructor(private scene: Phaser.Scene, x: number, y: number, w: number, h: number, skin?: string) {
     if (skin) {
-      // a row of biting plants, each snapping on its own rhythm
-      const n = Math.max(1, Math.round(w / 64));
+      // wolf traps: one every ~128 px, alternating orientation; they snap shut when they hurt
+      const closed = skin.replace('_open', '_closed');
+      if (closed !== skin && scene.textures.exists(closed)) this.closedKey = closed;
+      const n = Math.max(1, Math.round(w / 128));
       for (let i = 0; i < n; i++) {
         const px = x + (w / n) * (i + 0.5);
-        const img = scene.add.image(px, y + h + 4, skin).setOrigin(0.5, 1).setDepth(DEPTH.objects);
-        const sc = Math.min(1, (w / n + 16) / img.width) * 0.95;
-        img.setScale(sc).setFlipX(i % 2 === 1);
+        const img = scene.add.image(px, y + h + 3, skin).setOrigin(0.5, 1).setDepth(DEPTH.objects);
+        const scale = Math.min(1, ((w / n) / img.width) * 1.25); // slightly wider than its slot: reads better
+        img.setScale(scale).setFlipX(i % 2 === 1);
         highlight(scene, img, HIGHLIGHT.danger, 3.5);
-        scene.tweens.add({ targets: img, scaleY: sc * 0.86, scaleX: sc * 1.06, duration: 420 + i * 70, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: i * 130 });
+        this.traps.push({ img, openKey: skin, scale });
       }
     } else {
       scene.add.tileSprite(x, y + h, w, 34, 'thorns').setOrigin(0, 1).setDepth(DEPTH.objects);
     }
     this.zone = scene.add.zone(x + w / 2, y + h / 2 + 6, w - 10, h - 6);
     scene.physics.add.existing(this.zone, true);
+  }
+
+  /** Visual feedback when the trap hurts: the jaws slam shut, then it re-arms. */
+  snap(): void {
+    if (!this.closedKey || this.snapping) return;
+    this.snapping = true;
+    for (const t of this.traps) {
+      unhighlight(t.img);
+      t.img.setTexture(this.closedKey);
+      this.scene.tweens.add({ targets: t.img, scaleX: { from: t.scale * 1.5, to: t.scale }, scaleY: { from: t.scale * 0.6, to: t.scale }, duration: 160, ease: 'Back.easeOut' });
+    }
+    this.scene.cameras.main.shake(120, 0.004);
+    this.scene.time.delayedCall(900, () => {
+      for (const t of this.traps) {
+        t.img.setTexture(t.openKey).setScale(t.scale);
+        highlight(this.scene, t.img, HIGHLIGHT.danger, 3.5);
+      }
+      this.snapping = false;
+    });
   }
 }
 

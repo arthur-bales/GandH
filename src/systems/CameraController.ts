@@ -15,6 +15,7 @@ export class CameraController {
     this.cam = scene.cameras.main;
     this.cam.setBounds(0, 0, width, height);
     this.cam.setRoundPixels(true);
+    this.cam.setZoom(CAMERA.zoom);
   }
 
   follow(target: { x: number; y: number; facing: number }, snap = false): void {
@@ -25,12 +26,20 @@ export class CameraController {
     }
   }
 
+  /**
+   * With a zoom, scroll is expressed around the camera's centre: the visible
+   * world rectangle starts at scroll + offset, with offset = (size - size / zoom) / 2.
+   */
   private desired(): { x: number; y: number } {
     const t = this.target!;
-    return {
-      x: Phaser.Math.Clamp(t.x + this.lookAhead - this.cam.width / 2, 0, Math.max(0, this.width - this.cam.width)),
-      y: Phaser.Math.Clamp(t.y - 40 - this.cam.height * 0.6, 0, Math.max(0, this.height - this.cam.height)),
-    };
+    const z = this.cam.zoom;
+    const vw = this.cam.width / z;
+    const vh = this.cam.height / z;
+    const ox = (this.cam.width - vw) / 2;
+    const oy = (this.cam.height - vh) / 2;
+    const left = Phaser.Math.Clamp(t.x + this.lookAhead - vw / 2, 0, Math.max(0, this.width - vw));
+    const top = Phaser.Math.Clamp(t.y - 40 - vh * 0.6, 0, Math.max(0, this.height - vh));
+    return { x: left - ox, y: top - oy };
   }
 
   update(dt: number): void {

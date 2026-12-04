@@ -141,14 +141,13 @@ function check(name, ok, info = '') {
   check('camera re-centres on a far-away character', Math.abs(s.cam + 640 - s.human.x) < 200, `cam centre ${(s.cam + 640).toFixed(0)} human ${s.human.x.toFixed(0)}`);
 
   // --- biscuits
+  // each character is dropped onto a biscuit that nothing else could have taken earlier (no timing-dependent run)
   const b0 = s.biscuits;
-  await teleport('human', 440, 920); await wait(100);
-  await hold('d', 250); await wait(200);
+  await teleport('human', 810, 850); await wait(600);
   s = await state();
   check('biscuit collected by human, counter +1', s.biscuits === b0 + 1, `${b0} → ${s.biscuits} / ${s.total}`);
   await setActive('dog');
-  await teleport('dog', 560, 920); await wait(100);
-  await hold('d', 250); await wait(200);
+  await teleport('dog', 1100, 690); await wait(600);
   s = await state();
   check('biscuit collected by dog', s.biscuits === b0 + 2, `${s.biscuits}`);
 
@@ -164,6 +163,7 @@ function check(name, ok, info = '') {
 
   // --- fall in pit → respawn
   await teleport('dog', 1470, 700); await wait(2400);
+  await wait(1800); // respawn invulnerability lasts longer in wall-clock time when rendering is slow
   s = await state();
   check('falling in a pit respawns the character', s.dog.y <= 921 && s.dog.ground, `y=${s.dog.y.toFixed(0)} x=${s.dog.x.toFixed(0)}`);
 

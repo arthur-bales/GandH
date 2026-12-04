@@ -475,6 +475,18 @@
       "w": 38,
       "h": 55,
       "surface": 0.145
+    },
+    "trap_open": {
+      "file": "assets/props/forest/trap_open.webp",
+      "w": 256,
+      "h": 56,
+      "surface": 0.321
+    },
+    "trap_closed": {
+      "file": "assets/props/forest/trap_closed.webp",
+      "w": 90,
+      "h": 119,
+      "surface": 0.042
     }
   },
   "background": {

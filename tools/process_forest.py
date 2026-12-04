@@ -221,6 +221,30 @@ def build_props(sheets, debug=False):
     return out
 
 
+def build_traps(out):
+    """Wolf traps (traps.jpg): open + snapped, same scale. The ground line joining them is removed."""
+    rgb = np.asarray(Image.open(os.path.join(SRC, "traps.jpg")).convert("RGB")).astype(np.int32)
+    rgba, fg = key(rgb)
+    # the sheet has one black ground line under both traps: find it from the gap between them
+    gap = fg[:, 1650:1750]
+    line = np.nonzero(gap.sum(1) > 60)[0]
+    y0 = int(line.min())
+    # keep the trap's own bottom outline (2 rows) only where the trap body is right above it
+    body = fg[y0 - 8, :]
+    mask = fg.copy()
+    mask[y0 + 2:] = False
+    mask[y0:y0 + 2] &= body[None, :]
+    parts = {"trap_open": (0, 1700), "trap_closed": (1700, rgb.shape[1])}
+    k = 256 / 1523  # one scale for both: the open trap is 1523 px wide in the source
+    for name, (a, b) in parts.items():
+        m = np.zeros_like(mask)
+        m[:, a:b] = mask[:, a:b]
+        cut = rgba.copy()
+        cut[..., 3] = np.where(m, 255, 0)
+        w, h, top = save_scaled(trim(cut), os.path.join(OUT_PROPS, f"{name}.webp"), k)
+        out[name] = {"file": f"assets/props/forest/{name}.webp", "w": w, "h": h, "surface": top}
+
+
 def build_background():
     im = Image.open(os.path.join(SRC, "background.jpg")).convert("RGB")
     w = 1920
@@ -236,9 +260,11 @@ def main():
     for s in ("platforms", "props"):
         rgb = np.asarray(Image.open(os.path.join(SRC, f"{s}.jpg")).convert("RGB")).astype(np.int32)
         sheets[s] = key(rgb)
+    props = build_props(sheets, debug)
+    build_traps(props)
     manifest = {
         "tiles": build_tiles(sheets["platforms"][0]),
-        "props": build_props(sheets, debug),
+        "props": props,
         "background": build_background(),
     }
     with open(MANIFEST, "w") as fh:

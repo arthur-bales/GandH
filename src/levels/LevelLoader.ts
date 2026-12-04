@@ -314,10 +314,11 @@ export class LevelLoader {
     };
     fit();
     level.onCamera.push((cam) => {
-      const maxX = Math.max(1, def.width - cam.width);
-      const maxY = Math.max(1, def.height - cam.height);
-      img.x = -(img.displayWidth - cam.width) * Phaser.Math.Clamp(cam.scrollX / maxX, 0, 1);
-      img.y = -(img.displayHeight - cam.height) * Phaser.Math.Clamp(cam.scrollY / maxY, 0, 1);
+      const v = cam.worldView; // visible world rectangle (accounts for the zoom)
+      const maxX = Math.max(1, def.width - v.width);
+      const maxY = Math.max(1, def.height - v.height);
+      img.x = -(img.displayWidth - cam.width) * Phaser.Math.Clamp(v.x / maxX, 0, 1);
+      img.y = -(img.displayHeight - cam.height) * Phaser.Math.Clamp(v.y / maxY, 0, 1);
     });
     scene.scale.on(Phaser.Scale.Events.RESIZE, fit);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.scale.off(Phaser.Scale.Events.RESIZE, fit));
