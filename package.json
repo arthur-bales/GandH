@@ -9,7 +9,9 @@
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
     "sprites": "python3 tools/process_spritesheets.py dog human",
-    "playtest": "node tests/playtest.cjs"
+    "playtest": "node tests/playtest.cjs",
+    "decor": "python3 tools/process_forest.py",
+    "playtest:forest": "node tests/forest.cjs"
   },
   "dependencies": {
     "phaser": "^3.90.0"

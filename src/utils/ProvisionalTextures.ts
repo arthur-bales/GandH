@@ -14,7 +14,35 @@ function make(scene: Phaser.Scene, key: string, w: number, h: number, draw: (g: 
   g.destroy();
 }
 
+/** Canvas textures with smooth gradients (graphics can't draw those). */
+function makeGradients(scene: Phaser.Scene): void {
+  if (!scene.textures.exists('soft_glow')) {
+    const t = scene.textures.createCanvas('soft_glow', 128, 128)!;
+    const ctx = t.getContext();
+    const grd = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grd.addColorStop(0, 'rgba(255,255,255,1)');
+    grd.addColorStop(0.35, 'rgba(255,255,255,0.45)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, 128, 128);
+    t.refresh();
+  }
+  if (!scene.textures.exists('pit_shade')) {
+    const t = scene.textures.createCanvas('pit_shade', 16, 256)!;
+    const ctx = t.getContext();
+    const grd = ctx.createLinearGradient(0, 0, 0, 256);
+    grd.addColorStop(0, 'rgba(20,14,26,0)');
+    grd.addColorStop(0.2, 'rgba(20,14,26,0.7)');
+    grd.addColorStop(0.5, 'rgba(12,8,16,1)');
+    grd.addColorStop(1, 'rgba(12,8,16,1)');
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, 16, 256);
+    t.refresh();
+  }
+}
+
 export function generateCommonTextures(scene: Phaser.Scene): void {
+  makeGradients(scene);
   // Biscuit: round cookie with chocolate chips
   make(scene, 'biscuit', 40, 40, (g) => {
     g.fillStyle(0x7a4a1f, 1).fillCircle(20, 21, 18);

@@ -4,6 +4,14 @@ import { CHARACTER_ORDER, CHARACTERS, type CharacterId } from '../config/charact
 import { TouchControls } from '../ui/TouchControls';
 import type { GameScene } from './GameScene';
 
+interface LevelResult {
+  collected: number;
+  total: number;
+  time: number;
+  title?: string;
+  lines?: string[];
+}
+
 const FONT = 'system-ui, -apple-system, Segoe UI, sans-serif';
 
 /** HUD, touch controls, pause / level-complete overlays. Runs above GameScene. */
@@ -17,6 +25,7 @@ export class UIScene extends Phaser.Scene {
   private overlay?: Phaser.GameObjects.Container;
   private paused = false;
   private isTouch = false;
+  private playable: CharacterId[] = [];
   private hearts = new Map<CharacterId, { g: Phaser.GameObjects.Graphics; name: Phaser.GameObjects.Text; dot: Phaser.GameObjects.Graphics; y: number }>();
 
   constructor() {
@@ -25,6 +34,9 @@ export class UIScene extends Phaser.Scene {
 
   create(): void {
     const W = this.scale.width;
+    const game = this.game.scene.getScene('Game') as GameScene;
+    this.playable = game?.chars ? game.chars.characters.map((c) => c.id) : [...CHARACTER_ORDER];
+    const solo = this.playable.length < 2;
     this.isTouch = this.sys.game.device.input.touch;
     this.paused = false;
     this.overlay = undefined;
@@ -47,7 +59,7 @@ export class UIScene extends Phaser.Scene {
 
     // --- keyboard help (desktop)
     const help = this.add
-      .text(16, this.scale.height - 14, '←/→ ou A/D (Q/D) : bouger · Espace : sauter · TAB : changer · E : interagir · B : aboyer · R : renifler · P : pause · V : animations · F1 : debug', {
+      .text(16, this.scale.height - 14, `←/→ ou A/D (Q/D) : bouger · Espace : sauter${solo ? '' : ' · TAB : changer'} · E : interagir · B : aboyer · R : renifler · P : pause · V : animations · F1 : debug`, {
         fontFamily: FONT,
         fontSize: '13px',
         color: '#ffffff',
@@ -64,6 +76,7 @@ export class UIScene extends Phaser.Scene {
 
     this.touch = new TouchControls(this, this.isTouch);
     this.touch.onPause = () => this.togglePause();
+    if (solo) this.touch.setSwitchVisible(false);
 
     // --- events
     const onBiscuits = (n: number, total: number) => {
@@ -77,7 +90,7 @@ export class UIScene extends Phaser.Scene {
     const onResize = () => this.scene.restart();
     this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
     const onToast = (t: string) => this.toast(t);
-    const onComplete = (r: { collected: number; total: number; time: number }) => this.showComplete(r);
+    const onComplete = (r: LevelResult) => this.showComplete(r);
     bus.on(EV.biscuitsChanged, onBiscuits);
     bus.on(EV.activeCharacterChanged, onChar);
     bus.on(EV.toast, onToast);
@@ -100,21 +113,49 @@ export class UIScene extends Phaser.Scene {
       help.setVisible(true);
     });
 
-    const game = this.game.scene.getScene('Game') as GameScene;
     if (game?.chars) {
       this.setCharacter(game.chars.active.id);
       game.chars.characters.forEach((c) => this.setHealth(c.id, c.health, c.def.maxHealth, false));
     }
     if (this.scene.isPaused('Game')) this.togglePause(); // restarted while paused (rotation): show the menu again
     if (game?.collectibles) this.biscuitText.setText(`${game.collectibles.collected} / ${game.collectibles.total}`);
+    const story = game?.level?.def.story;
+    if (story && !game.introShown) {
+      game.introShown = true;
+      this.showIntro(story.intro);
+    }
+  }
+
+  /** Story card at the top of the screen; fades by itself (or on any key / tap). */
+  private showIntro(lines: string[]): void {
+    const W = this.scale.width;
+    const t = this.add.text(0, 0, lines.join('\n'), { fontFamily: FONT, fontSize: '22px', color: '#fff7e0', align: 'center', lineSpacing: 8, stroke: '#2b2340', strokeThickness: 3 }).setOrigin(0.5);
+    const w = Math.min(W - 40, t.width + 60);
+    const h = t.height + 40;
+    const bg = this.add.graphics();
+    bg.fillStyle(0x2b2340, 0.82).fillRoundedRect(-w / 2, -h / 2, w, h, 20);
+    bg.lineStyle(3, 0xffd166, 0.9).strokeRoundedRect(-w / 2, -h / 2, w, h, 20);
+    const card = this.add.container(W / 2, 130 + h / 2, [bg, t]).setAlpha(0).setDepth(150);
+    this.tweens.add({ targets: card, alpha: 1, y: card.y + 10, duration: 500, ease: 'Cubic.easeOut' });
+    let closed = false;
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      this.tweens.add({ targets: card, alpha: 0, duration: 600, onComplete: () => card.destroy() });
+    };
+    this.time.delayedCall(5500, close);
+    this.time.delayedCall(900, () => {
+      this.input.keyboard?.once('keydown', close);
+      this.input.once('pointerdown', close);
+    });
   }
 
   private buildHealthPanel(): void {
     this.hearts.clear();
     const rowH = 34;
     const panel = this.add.graphics();
-    panel.fillStyle(0x2b2340, 0.55).fillRoundedRect(16, 80, 190, CHARACTER_ORDER.length * rowH + 12, 18);
-    CHARACTER_ORDER.forEach((id, i) => {
+    panel.fillStyle(0x2b2340, 0.55).fillRoundedRect(16, 80, 190, this.playable.length * rowH + 12, 18);
+    this.playable.forEach((id, i) => {
       const y = 80 + 6 + i * rowH + rowH / 2;
       const def = CHARACTERS[id];
       const dot = this.add.graphics();
@@ -144,9 +185,9 @@ export class UIScene extends Phaser.Scene {
     const def = CHARACTERS[id];
     // highlight the controlled character in the health panel, and label the switch button with the OTHER one
     this.hearts.forEach((row, rid) => row.name.setAlpha(rid === id ? 1 : 0.55));
-    const other = CHARACTER_ORDER.find((c) => c !== id);
+    const other = this.playable.find((c) => c !== id);
     if (other) this.touch?.setSwitchTarget(other);
-    this.charText.setText(`${def.displayName}  ${this.isTouch ? '' : '· TAB'}`);
+    this.charText.setText(`${def.displayName}  ${this.isTouch || this.playable.length < 2 ? '' : '· TAB'}`);
     this.charDot.clear().fillStyle(def.uiColor, 1).fillCircle(-104, 0, 12).lineStyle(3, 0xffffff, 1).strokeCircle(-104, 0, 12);
     this.tweens.add({ targets: this.charPill, scale: { from: 1.15, to: 1 }, duration: 220, ease: 'Back.easeOut' });
     this.touch?.setDogMode(id === 'dog');
@@ -169,7 +210,8 @@ export class UIScene extends Phaser.Scene {
     const dim = this.add.rectangle(0, 0, W, H, 0x1a1428, 0.6).setOrigin(0).setInteractive();
     const box = this.add.graphics();
     const bh = 180 + lines.length * 34 + buttons.length * 70;
-    box.fillStyle(0xffffff, 1).fillRoundedRect(W / 2 - 230, H / 2 - bh / 2, 460, bh, 24);
+    const bw = Math.min(W - 40, 560);
+    box.fillStyle(0xffffff, 1).fillRoundedRect(W / 2 - bw / 2, H / 2 - bh / 2, bw, bh, 24);
     c.add([dim, box]);
     let y = H / 2 - bh / 2 + 50;
     c.add(this.add.text(W / 2, y, title, { fontFamily: FONT, fontSize: '36px', fontStyle: 'bold', color: '#2b2340' }).setOrigin(0.5));
@@ -254,13 +296,17 @@ export class UIScene extends Phaser.Scene {
     this.scene.bringToTop('AnimViewer');
   }
 
-  private showComplete(r: { collected: number; total: number; time: number }): void {
+  private showComplete(r: LevelResult): void {
     this.touch.releaseAll();
     this.touch.enabled = false;
     const m = Math.floor(r.time / 60);
     const s = Math.floor(r.time % 60).toString().padStart(2, '0');
-    this.time.delayedCall(400, () => {
-      this.overlay = this.panel('Niveau terminé !', [`Biscuits : ${r.collected} / ${r.total}`, `Temps : ${m}:${s}`], [{ label: 'Rejouer', action: () => this.restart() }]);
+    // with a story ending, let the reunion play a moment before the panel
+    this.time.delayedCall(r.title ? 1600 : 400, () => {
+      this.overlay = this.panel(r.title ?? 'Niveau terminé !', [...(r.lines ?? []), `Biscuits : ${r.collected} / ${r.total}`, `Temps : ${m}:${s}`], [
+        { label: 'Rejouer', action: () => this.restart() },
+        { label: 'Menu principal', action: () => this.toTitle() },
+      ]);
     });
   }
 }

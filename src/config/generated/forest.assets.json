@@ -1,0 +1,485 @@
+{
+  "tiles": {
+    "file": "assets/tiles/forest/forest_tiles.webp",
+    "tileSize": 128,
+    "frames": {
+      "top_l": 0,
+      "top_m1": 1,
+      "top_m2": 2,
+      "top_r": 3,
+      "mid_l": 4,
+      "mid_m1": 5,
+      "mid_m2": 6,
+      "mid_r": 7,
+      "deep_l": 8,
+      "deep_m1": 9,
+      "deep_m2": 10,
+      "deep_m3": 11,
+      "deep_r": 12
+    },
+    "surface": 0.219
+  },
+  "props": {
+    "island_s1": {
+      "file": "assets/props/forest/island_s1.webp",
+      "w": 90,
+      "h": 92,
+      "surface": 0.054
+    },
+    "island_s2": {
+      "file": "assets/props/forest/island_s2.webp",
+      "w": 99,
+      "h": 98,
+      "surface": 0.051
+    },
+    "island_s3": {
+      "file": "assets/props/forest/island_s3.webp",
+      "w": 119,
+      "h": 106,
+      "surface": 0.189
+    },
+    "island_s4": {
+      "file": "assets/props/forest/island_s4.webp",
+      "w": 122,
+      "h": 87,
+      "surface": 0.103
+    },
+    "log_vine1": {
+      "file": "assets/props/forest/log_vine1.webp",
+      "w": 122,
+      "h": 66,
+      "surface": 0.061
+    },
+    "log_vine2": {
+      "file": "assets/props/forest/log_vine2.webp",
+      "w": 122,
+      "h": 79,
+      "surface": 0.063
+    },
+    "log_moss1": {
+      "file": "assets/props/forest/log_moss1.webp",
+      "w": 122,
+      "h": 62,
+      "surface": 0.113
+    },
+    "log_moss2": {
+      "file": "assets/props/forest/log_moss2.webp",
+      "w": 122,
+      "h": 66,
+      "surface": 0.136
+    },
+    "island_wide": {
+      "file": "assets/props/forest/island_wide.webp",
+      "w": 123,
+      "h": 86,
+      "surface": 0.012
+    },
+    "log_long1": {
+      "file": "assets/props/forest/log_long1.webp",
+      "w": 123,
+      "h": 76,
+      "surface": 0.039
+    },
+    "log_long2": {
+      "file": "assets/props/forest/log_long2.webp",
+      "w": 122,
+      "h": 88,
+      "surface": 0.034
+    },
+    "stone_block": {
+      "file": "assets/props/forest/stone_block.webp",
+      "w": 124,
+      "h": 100,
+      "surface": 0.02
+    },
+    "log_mossy_big": {
+      "file": "assets/props/forest/log_mossy_big.webp",
+      "w": 124,
+      "h": 100,
+      "surface": 0.11
+    },
+    "branch_flower": {
+      "file": "assets/props/forest/branch_flower.webp",
+      "w": 126,
+      "h": 108,
+      "surface": 0.407
+    },
+    "mushroom_teal": {
+      "file": "assets/props/forest/mushroom_teal.webp",
+      "w": 124,
+      "h": 66,
+      "surface": 0.03
+    },
+    "mushroom_purple_big": {
+      "file": "assets/props/forest/mushroom_purple_big.webp",
+      "w": 116,
+      "h": 124,
+      "surface": 0.129
+    },
+    "island_s5": {
+      "file": "assets/props/forest/island_s5.webp",
+      "w": 109,
+      "h": 94,
+      "surface": 0.043
+    },
+    "island_vines": {
+      "file": "assets/props/forest/island_vines.webp",
+      "w": 106,
+      "h": 102,
+      "surface": 0.049
+    },
+    "branch1": {
+      "file": "assets/props/forest/branch1.webp",
+      "w": 121,
+      "h": 89,
+      "surface": 0.404
+    },
+    "branch2": {
+      "file": "assets/props/forest/branch2.webp",
+      "w": 126,
+      "h": 82,
+      "surface": 0.488
+    },
+    "branch_glow": {
+      "file": "assets/props/forest/branch_glow.webp",
+      "w": 124,
+      "h": 94,
+      "surface": 0.457
+    },
+    "mushroom_pink": {
+      "file": "assets/props/forest/mushroom_pink.webp",
+      "w": 124,
+      "h": 70,
+      "surface": 0.014
+    },
+    "mushroom_purple2": {
+      "file": "assets/props/forest/mushroom_purple2.webp",
+      "w": 124,
+      "h": 122,
+      "surface": 0.09
+    },
+    "mushroom_purple3": {
+      "file": "assets/props/forest/mushroom_purple3.webp",
+      "w": 113,
+      "h": 120,
+      "surface": 0.158
+    },
+    "grass_tuft": {
+      "file": "assets/props/forest/grass_tuft.webp",
+      "w": 128,
+      "h": 50,
+      "surface": 0.7
+    },
+    "roots_strip": {
+      "file": "assets/props/forest/roots_strip.webp",
+      "w": 512,
+      "h": 233,
+      "surface": 0.322
+    },
+    "flowers": {
+      "file": "assets/props/forest/flowers.webp",
+      "w": 106,
+      "h": 52,
+      "surface": 0.077
+    },
+    "rocks1": {
+      "file": "assets/props/forest/rocks1.webp",
+      "w": 118,
+      "h": 41,
+      "surface": 0.146
+    },
+    "rocks_moss1": {
+      "file": "assets/props/forest/rocks_moss1.webp",
+      "w": 120,
+      "h": 50,
+      "surface": 0.44
+    },
+    "rocks2": {
+      "file": "assets/props/forest/rocks2.webp",
+      "w": 110,
+      "h": 52,
+      "surface": 0.25
+    },
+    "roots_moss": {
+      "file": "assets/props/forest/roots_moss.webp",
+      "w": 122,
+      "h": 54,
+      "surface": 0.093
+    },
+    "roots_tangle": {
+      "file": "assets/props/forest/roots_tangle.webp",
+      "w": 124,
+      "h": 232,
+      "surface": 0.022
+    },
+    "leaves": {
+      "file": "assets/props/forest/leaves.webp",
+      "w": 104,
+      "h": 106,
+      "surface": 0.028
+    },
+    "mushrooms_brown": {
+      "file": "assets/props/forest/mushrooms_brown.webp",
+      "w": 102,
+      "h": 54,
+      "surface": 0.111
+    },
+    "mushrooms_purple": {
+      "file": "assets/props/forest/mushrooms_purple.webp",
+      "w": 113,
+      "h": 48,
+      "surface": 0.188
+    },
+    "vines1": {
+      "file": "assets/props/forest/vines1.webp",
+      "w": 113,
+      "h": 122,
+      "surface": 0.008
+    },
+    "vines2": {
+      "file": "assets/props/forest/vines2.webp",
+      "w": 110,
+      "h": 114,
+      "surface": 0.009
+    },
+    "vines4": {
+      "file": "assets/props/forest/vines4.webp",
+      "w": 114,
+      "h": 76,
+      "surface": 0.342
+    },
+    "tree_fruit": {
+      "file": "assets/props/forest/tree_fruit.webp",
+      "w": 249,
+      "h": 372,
+      "surface": 0.067
+    },
+    "tree_big": {
+      "file": "assets/props/forest/tree_big.webp",
+      "w": 296,
+      "h": 378,
+      "surface": 0.074
+    },
+    "tree_purple": {
+      "file": "assets/props/forest/tree_purple.webp",
+      "w": 200,
+      "h": 376,
+      "surface": 0.287
+    },
+    "tree_small": {
+      "file": "assets/props/forest/tree_small.webp",
+      "w": 106,
+      "h": 120,
+      "surface": 0.308
+    },
+    "bush_round": {
+      "file": "assets/props/forest/bush_round.webp",
+      "w": 100,
+      "h": 112,
+      "surface": 0.321
+    },
+    "bush": {
+      "file": "assets/props/forest/bush.webp",
+      "w": 119,
+      "h": 119,
+      "surface": 0.227
+    },
+    "stump": {
+      "file": "assets/props/forest/stump.webp",
+      "w": 124,
+      "h": 92,
+      "surface": 0.043
+    },
+    "stump_moss": {
+      "file": "assets/props/forest/stump_moss.webp",
+      "w": 121,
+      "h": 94,
+      "surface": 0.106
+    },
+    "stump_hollow": {
+      "file": "assets/props/forest/stump_hollow.webp",
+      "w": 122,
+      "h": 102,
+      "surface": 0.049
+    },
+    "chest": {
+      "file": "assets/props/forest/chest.webp",
+      "w": 112,
+      "h": 105,
+      "surface": 0.067
+    },
+    "chest_gold": {
+      "file": "assets/props/forest/chest_gold.webp",
+      "w": 115,
+      "h": 119,
+      "surface": 0.042
+    },
+    "signpost": {
+      "file": "assets/props/forest/signpost.webp",
+      "w": 93,
+      "h": 115,
+      "surface": 0.122
+    },
+    "lantern_post": {
+      "file": "assets/props/forest/lantern_post.webp",
+      "w": 114,
+      "h": 126,
+      "surface": 0.087
+    },
+    "lantern_green": {
+      "file": "assets/props/forest/lantern_green.webp",
+      "w": 112,
+      "h": 124,
+      "surface": 0.065
+    },
+    "ladder": {
+      "file": "assets/props/forest/ladder.webp",
+      "w": 122,
+      "h": 244,
+      "surface": 0.02
+    },
+    "rope": {
+      "file": "assets/props/forest/rope.webp",
+      "w": 20,
+      "h": 252,
+      "surface": 0.012
+    },
+    "chest_open": {
+      "file": "assets/props/forest/chest_open.webp",
+      "w": 111,
+      "h": 112,
+      "surface": 0.045
+    },
+    "sign_warning": {
+      "file": "assets/props/forest/sign_warning.webp",
+      "w": 87,
+      "h": 116,
+      "surface": 0.233
+    },
+    "sign_moss": {
+      "file": "assets/props/forest/sign_moss.webp",
+      "w": 97,
+      "h": 116,
+      "surface": 0.078
+    },
+    "statue": {
+      "file": "assets/props/forest/statue.webp",
+      "w": 76,
+      "h": 122,
+      "surface": 0.098
+    },
+    "runestone": {
+      "file": "assets/props/forest/runestone.webp",
+      "w": 89,
+      "h": 122,
+      "surface": 0.197
+    },
+    "plant_biter": {
+      "file": "assets/props/forest/plant_biter.webp",
+      "w": 100,
+      "h": 116,
+      "surface": 0.319
+    },
+    "mushroom_spiky_purple": {
+      "file": "assets/props/forest/mushroom_spiky_purple.webp",
+      "w": 84,
+      "h": 118,
+      "surface": 0.271
+    },
+    "plant_biter_red": {
+      "file": "assets/props/forest/plant_biter_red.webp",
+      "w": 100,
+      "h": 118,
+      "surface": 0.076
+    },
+    "mushroom_spiky_red": {
+      "file": "assets/props/forest/mushroom_spiky_red.webp",
+      "w": 102,
+      "h": 116,
+      "surface": 0.155
+    },
+    "mushroom_red": {
+      "file": "assets/props/forest/mushroom_red.webp",
+      "w": 120,
+      "h": 110,
+      "surface": 0.1
+    },
+    "flower_pink": {
+      "file": "assets/props/forest/flower_pink.webp",
+      "w": 118,
+      "h": 93,
+      "surface": 0.118
+    },
+    "mushroom_flat": {
+      "file": "assets/props/forest/mushroom_flat.webp",
+      "w": 104,
+      "h": 110,
+      "surface": 0.027
+    },
+    "plant_leaves": {
+      "file": "assets/props/forest/plant_leaves.webp",
+      "w": 108,
+      "h": 101,
+      "surface": 0.188
+    },
+    "door_wood": {
+      "file": "assets/props/forest/door_wood.webp",
+      "w": 110,
+      "h": 123,
+      "surface": 0.098
+    },
+    "vine_flower": {
+      "file": "assets/props/forest/vine_flower.webp",
+      "w": 110,
+      "h": 114,
+      "surface": 0.123
+    },
+    "door_arch": {
+      "file": "assets/props/forest/door_arch.webp",
+      "w": 98,
+      "h": 116,
+      "surface": 0.052
+    },
+    "fence1": {
+      "file": "assets/props/forest/fence1.webp",
+      "w": 122,
+      "h": 92,
+      "surface": 0.163
+    },
+    "fence2": {
+      "file": "assets/props/forest/fence2.webp",
+      "w": 121,
+      "h": 92,
+      "surface": 0.163
+    },
+    "fence_small": {
+      "file": "assets/props/forest/fence_small.webp",
+      "w": 118,
+      "h": 63,
+      "surface": 0.206
+    },
+    "gem_blue": {
+      "file": "assets/props/forest/gem_blue.webp",
+      "w": 38,
+      "h": 56,
+      "surface": 0.125
+    },
+    "key_gold": {
+      "file": "assets/props/forest/key_gold.webp",
+      "w": 48,
+      "h": 54,
+      "surface": 0.037
+    },
+    "potion_green": {
+      "file": "assets/props/forest/potion_green.webp",
+      "w": 38,
+      "h": 55,
+      "surface": 0.145
+    }
+  },
+  "background": {
+    "file": "assets/backgrounds/forest_bg.webp",
+    "w": 1920,
+    "h": 1072
+  }
+}

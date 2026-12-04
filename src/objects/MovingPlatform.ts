@@ -26,14 +26,25 @@ export class MovingPlatform extends Phaser.Physics.Arcade.Image implements Activ
     private speed: number,
     private wait: number,
     startsActive: boolean,
+    sprite?: { key: string; surface: number },
   ) {
-    super(scene, x + w / 2, y + h / 2, 'moving_platform');
+    super(scene, x + w / 2, y + h / 2, sprite?.key ?? 'moving_platform');
     this.id = id;
     this.activated = startsActive;
     scene.add.existing(this);
     scene.physics.add.existing(this);
-    this.setDisplaySize(w, h);
-    this.body.setSize(64, 28);
+    if (sprite) {
+      // illustrated log: slightly wider than the hitbox, walkable top on the rectangle's top
+      const s = (w * 1.12) / this.width;
+      this.setScale(s);
+      this.body.setSize(w / s, h / s, false);
+      const top = sprite.surface * this.height + 4 / s;
+      this.body.setOffset((this.width - w / s) / 2, top);
+      this.setOrigin(0.5, (top + h / s / 2) / this.height);
+    } else {
+      this.setDisplaySize(w, h);
+      this.body.setSize(64, 28);
+    }
     this.body.setAllowGravity(false);
     this.body.setImmovable(true);
     this.body.pushable = false;

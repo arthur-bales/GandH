@@ -118,6 +118,11 @@ export class TouchControls {
     }
   }
 
+  /** Hidden when the level has a single playable character. */
+  setSwitchVisible(on: boolean): void {
+    this.switchBtn.gfx.setVisible(on);
+  }
+
   setTouch(isTouch: boolean): void {
     this.isTouch = isTouch;
     for (const b of this.buttons) if (b.touchOnly && !b.dogOnly) b.gfx.setVisible(isTouch);

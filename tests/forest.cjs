@@ -1,0 +1,141 @@
+/**
+ * Play-test of level 1 (forest, Harley only). Drives the real game in Chromium.
+ *   npm run dev   (in another terminal)
+ *   node tests/forest.cjs [url]
+ */
+const { chromium } = require('playwright');
+const BASE = process.argv[2] || 'http://localhost:5173/';
+const G = 896;
+
+const results = [];
+function check(name, ok, info = '') {
+  results.push({ name, ok, info });
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? '  — ' + info : ''}`);
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' || (m.type() === 'warning' && m.text().includes('[level'))) errors.push(m.text()); });
+
+  // --- title → Jouer → forest
+  await page.goto(BASE);
+  await page.waitForFunction(() => window.__game && window.__game.scene.isActive('Title'), null, { timeout: 20000 });
+  await page.waitForTimeout(1500);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__game.scene.getScene('Game')?.chars, null, { timeout: 20000 });
+  await page.waitForTimeout(800);
+
+  const G_ = (fn, arg) => page.evaluate(fn, arg);
+  const wait = (ms) => page.waitForTimeout(ms);
+  const hold = async (key, ms) => { await page.keyboard.down(key); await wait(ms); await page.keyboard.up(key); };
+  const dog = () => G_(() => { const d = window.__game.scene.getScene('Game').chars.active;
+    return { id: d.id, x: d.x, y: d.y, vy: d.body.velocity.y, ground: d.onGround, health: d.health }; });
+  const teleport = (x, y) => G_(([x, y]) => window.__game.scene.getScene('Game').chars.active.teleport(x, y), [x, y]);
+  const level = () => G_(() => { const s = window.__game.scene.getScene('Game'); return {
+    id: s.level.def.id, chars: s.chars.characters.map((c) => c.id), npcs: [...s.npcs.keys()],
+    biscuits: s.collectibles.collected, total: s.collectibles.total,
+    hidden: s.level.biscuits.filter((b) => b.hidden).length, finished: s.finished }; });
+
+  let L = await level();
+  check('Jouer starts the forest level', L.id === 'forest1', L.id);
+  check('only Harley is playable', L.chars.length === 1 && L.chars[0] === 'dog', L.chars.join(','));
+  check('Georges waits in the level (NPC)', L.npcs.includes('human'));
+  const ui = await G_(() => { const u = window.__game.scene.getScene('UI');
+    const texts = u.children.list.flatMap((o) => (o.list ? o.list : [o])).filter((o) => o.type === 'Text').map((o) => o.text);
+    return { texts, switchVisible: u.touch.switchBtn.gfx.visible }; });
+  check('switch button hidden (single character)', !ui.switchVisible);
+  check('story intro shown', ui.texts.some((t) => t.includes('perdu dans la forêt')));
+  const tex = await G_(() => ['forest_bg', 'forest_tiles', 'forest_plant_biter', 'forest_runestone', 'forest_door_arch', 'forest_mushroom_purple_big', 'forest_log_long1']
+    .filter((k) => !window.__game.textures.exists(k)));
+  check('forest textures loaded', tex.length === 0, tex.join(','));
+  check('biscuit total', L.total >= 18, `${L.total}`);
+
+  // --- run & jump
+  let d = await dog();
+  const x0 = d.x;
+  await hold('d', 500);
+  d = await dog();
+  check('Harley runs', d.x > x0 + 80, `dx=${(d.x - x0).toFixed(0)}`);
+  check('Harley stands on the forest ground', d.ground && Math.abs(d.y - G) < 3, `y=${d.y.toFixed(1)}`);
+
+  // --- sniff reveals the hidden biscuit near the sign
+  await teleport(1250, G); await wait(300);
+  const h0 = (await level()).hidden;
+  await page.keyboard.press('r'); await wait(1500);
+  check('sniff reveals a hidden biscuit', (await level()).hidden < h0, `${h0} → ${(await level()).hidden}`);
+
+  // --- carnivorous plants hurt
+  await teleport(1900, G); await wait(300);
+  const hp0 = (await dog()).health;
+  await hold('d', 450); await wait(300);
+  check('carnivorous plant hurts Harley', (await dog()).health < hp0);
+  await G_(() => window.__game.scene.getScene('Game').chars.active.restoreHealth());
+
+  // --- dig
+  await teleport(2380, G); await wait(1400);
+  const b0 = (await level()).biscuits;
+  await page.keyboard.press('e'); await wait(2200);
+  check('digging gives a biscuit', (await level()).biscuits > b0, `${b0} → ${(await level()).biscuits}`);
+
+  // --- bounce mushroom up to the high ledge
+  await teleport(2650, G - 300); await wait(50);
+  let minY = 9999;
+  for (let i = 0; i < 25; i++) { minY = Math.min(minY, (await dog()).y); await wait(40); }
+  check('mushroom bounces Harley high', minY < G - 420, `apex y=${minY.toFixed(0)} (ledge top ${G - 320})`);
+  await teleport(2650, G - 300); await wait(250);
+  await hold('d', 1300); await wait(400);
+  d = await dog();
+  check('bounce + run lands on the high ledge', d.x > 2760 && Math.abs(d.y - (G - 320)) < 4, `x=${d.x.toFixed(0)} y=${d.y.toFixed(0)}`);
+
+  // --- burrow
+  await teleport(3820, G); await wait(300);
+  await hold('d', 1600);
+  d = await dog();
+  check('Harley crawls through the burrow', d.x > 4230 && Math.abs(d.y - G) < 4, `x=${d.x.toFixed(0)}`);
+
+  // --- rune stone / door
+  const doorOpen = () => G_(() => !window.__game.scene.getScene('Game').level.gates[0].body.enable);
+  await teleport(4470, G); await wait(300);
+  await hold('d', 700);
+  d = await dog();
+  check('door blocks the way before barking', d.x < 4560 && !(await doorOpen()), `x=${d.x.toFixed(0)}`);
+  await page.keyboard.press('b'); await wait(1200);
+  check('barking at the rune stone opens the door', await doorOpen());
+  await hold('d', 600);
+  check('Harley goes through the door', (await dog()).x > 4660);
+
+  // --- drifting logs
+  const log = () => G_(() => { const m = window.__game.scene.getScene('Game').level.movingPlatforms[0]; return { x: m.x, top: m.body.top }; });
+  let lg = await log();
+  await teleport(lg.x, lg.top - 20); await wait(500);
+  const d1 = await dog(); const l1 = await log();
+  await wait(700);
+  const d2 = await dog(); const l2 = await log();
+  check('Harley rides a drifting log', d2.ground && Math.abs((d2.x - d1.x) - (l2.x - l1.x)) < 25 && Math.abs(l2.x - l1.x) > 20,
+    `dog dx=${(d2.x - d1.x).toFixed(0)} log dx=${(l2.x - l1.x).toFixed(0)}`);
+
+  // --- pit costs a heart, respawn at the lantern
+  await G_(() => window.__game.scene.getScene('Game').chars.active.restoreHealth());
+  await teleport(5000, 1150); await wait(1600);
+  d = await dog();
+  check('falling in the gorge: -1 heart and respawn', d.health === 2 && d.y <= G + 2 && d.x < 4900, `hp=${d.health} x=${d.x.toFixed(0)}`);
+
+  // --- reunion
+  await page.screenshot({ path: process.env.SHOT_MID || '/tmp/forest-mid.png' });
+  await teleport(7150, G); await wait(300);
+  await hold('d', 700); await wait(2200);
+  L = await level();
+  check('reaching Georges completes the level', L.finished);
+  const endTexts = await G_(() => window.__game.scene.getScene('UI').children.list.flatMap((o) => (o.list ? o.list : [o])).filter((o) => o.type === 'Text').map((o) => o.text));
+  check('reunion panel shown', endTexts.includes('Retrouvailles !') && endTexts.some((t) => t.includes('Harley a retrouvé Georges')));
+  await page.screenshot({ path: process.env.SHOT || '/tmp/forest-end.png' });
+
+  check('no errors in the console', errors.length === 0, errors.slice(0, 5).join(' | '));
+  const failed = results.filter((r) => !r.ok);
+  console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
+  await browser.close();
+  process.exit(failed.length ? 1 : 0);
+})();

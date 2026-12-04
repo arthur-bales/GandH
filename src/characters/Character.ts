@@ -35,6 +35,9 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
   private wasOnGround = false;
   private jumpCutDone = false;
   private airJumpsLeft = 0;
+  /** Set by launch() (bounce pads): no jump cut until the apex, animation shows a jump. */
+  private launching = false;
+  private launchedThisFrame = false;
   private invulnerable = 0;
   health: number;
   /** True during the death animation: locomotion animations are frozen. */
@@ -178,8 +181,17 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
         this.jumpCutDone = false;
       }
     }
+    if (this.launchedThisFrame) {
+      jumped = true;
+      this.launchedThisFrame = false;
+      this.coyote = 0;
+    }
+    if (this.launching && body.velocity.y >= 0) {
+      this.launching = false;
+      body.setMaxVelocity(10000, m.maxFallSpeed);
+    }
     // variable jump height: releasing early cuts the ascent
-    if (!inp.jumpHeld && body.velocity.y < 0 && !this.jumpCutDone && !onGround) {
+    if (!inp.jumpHeld && body.velocity.y < 0 && !this.jumpCutDone && !onGround && !this.launching) {
       body.setVelocityY(body.velocity.y * m.jumpCutMultiplier);
       this.jumpCutDone = true;
     }
@@ -204,6 +216,16 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
 
     if (this.label) this.label.setPosition(this.x, this.y - this.def.body.height / 2);
     this.pushTime -= dt;
+  }
+
+  /** Throws the character `height` px up (bounce pad), whatever the jump button does. */
+  launch(height: number): void {
+    const v = Math.sqrt(2 * this.gravity * height);
+    this.body.setMaxVelocity(10000, Math.max(this.def.movement.maxFallSpeed, v));
+    this.body.setVelocityY(-v);
+    this.launching = true;
+    this.launchedThisFrame = true;
+    this.buffer = 0;
   }
 
   /** Plays a contextual animation (bark, dig…). */
@@ -250,6 +272,8 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
 
   teleport(x: number, y: number): void {
     this.body.reset(x, y);
+    this.launching = false;
+    this.body.setMaxVelocity(10000, this.def.movement.maxFallSpeed);
     this.airStart = -1;
     this.wasOnGround = false;
   }

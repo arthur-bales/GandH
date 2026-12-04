@@ -8,7 +8,16 @@ npm run dev          # http://localhost:5173  (accessible depuis le téléphone 
 npm run build        # build de production dans dist/
 ```
 
-URL utiles : `?anims` ouvre directement le banc de test des animations, `?play` (ou `?level=test`) saute l'écran d'accueil.
+URL utiles : `?anims` ouvre directement le banc de test des animations, `?play` (ou `?level=forest1`) saute l'écran d'accueil,
+`?level=test` ouvre le niveau de test (les deux personnages, toutes les mécaniques).
+
+## Niveau 1 — Perdu dans la forêt
+
+Harley s'est perdu dans la forêt et doit retrouver Georges, qui l'attend au bout du niveau. Seul Harley
+est jouable (le bouton de changement de personnage est masqué). Au programme : flair (biscuits cachés),
+plantes carnivores, creusement, champignon rebondissant vers une corniche, terrier sous une falaise,
+pierre runique qu'un aboiement réveille pour ouvrir une porte, rondins qui dérivent au-dessus d'un ravin,
+puis les retrouvailles. 21 biscuits. Données : `src/levels/forest1.ts`.
 
 ## Contrôles
 
@@ -47,6 +56,21 @@ Les planches sources (fond vert) sont dans `art/source/<personnage>/<animation>.
 Réglages (fps, boucle, frames utilisées, fallback, priorité) : `src/config/animations.ts`.
 Physique et capacités : `src/config/characters.ts`. Touches : `src/config/controls.ts`.
 
+## Décors de la forêt
+
+`npm run decor` (`tools/process_forest.py`, sources dans `art/source/forest/`) :
+
+- `platforms.jpg` : la grille de terrain 8×3 (cellules de 256 px) devient un atlas de 13 tuiles 128 px
+  (herbe / terre / terre profonde, bords gauche et droit, variantes) affiché en tuiles de 64 px ;
+  le reste de la planche (îlots, rondins, champignons, herbes, lianes…) est découpé par cellule ;
+- `props.jpg` : arbres, souches, panneaux, lanternes, pierre runique, plantes carnivores, portes,
+  clôtures, coffres… repérés par composantes connexes et nommés par un point de la planche ;
+- tout est détouré du fond vert, dé-verdi sur les contours, recadré et exporté en WebP à la même densité
+  (×0,5) dans `public/assets/props/forest/` ; `background.jpg` → `public/assets/backgrounds/forest_bg.webp`
+  (fond plein écran avec parallaxe lente) ;
+- manifeste `src/config/generated/forest.assets.json` : tailles + ligne de marche de chaque objet
+  (pour poser les personnages sur les îlots, rondins et champignons).
+
 ## Architecture
 
 ```
@@ -68,7 +92,8 @@ Pour ajouter un niveau : créer `src/levels/<nom>.ts` et l'enregistrer dans `src
 
 ## Validation
 
-`npm run dev` puis `npm run playtest` : pilote le vrai jeu dans Chromium au clavier et vérifie 57 points
+`npm run dev` puis `npm run playtest:forest` (23 points : Harley seul, Georges présent, flair, plantes,
+creusement, champignon, terrier, pierre runique, rondins, ravin, retrouvailles) et `npm run playtest` : pilote le vrai jeu dans Chromium au clavier et vérifie 57 points
 (planches, animations, déplacements, saut, absence de double saut, switching, caméra, biscuits, caisse,
 levier, tunnel, creusement, aboiement, flair, plateforme mobile, chute/réapparition, arrivée).
 

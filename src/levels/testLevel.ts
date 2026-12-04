@@ -66,7 +66,7 @@ export const testLevel: LevelDefinition = {
     { type: 'biscuit', x: 3100, y: G - 260 },
     { type: 'checkpoint', x: 3250, y: G - 200 },
     // D
-    { type: 'sign', x: 3600, y: G, text: 'Seule Harley passe\ndans le tunnel' },
+    { type: 'sign', x: 3600, y: G, text: 'Seul Harley passe\ndans le tunnel' },
     { type: 'narrowPassage', x: 3800, y: G - 72, width: 200, height: 72 },
     { type: 'gate', id: 'gate2', x: 3800, y: G - 330, width: 200, height: 258 },
     { type: 'biscuit', x: 3900, y: G - 36 },

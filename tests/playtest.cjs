@@ -28,7 +28,9 @@ function check(name, ok, info = '') {
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__game.scene.getScene('Game')?.chars, null, { timeout: 15000 });
   check('Enter on the title starts the game', await page.evaluate(() => window.__game.scene.isActive('Game') && !window.__game.scene.isActive('Title')));
-  await page.waitForFunction(() => window.__game && window.__game.scene.getScene('Game')?.chars);
+  // the title starts level 1 (forest, see tests/forest.cjs); this suite runs on the test level
+  await page.goto(URL + (URL.includes('?') ? '&' : '?') + 'level=test');
+  await page.waitForFunction(() => window.__game && window.__game.scene.getScene('Game')?.chars, null, { timeout: 15000 });
   await page.waitForTimeout(800);
 
   const G = (fn, arg) => page.evaluate(fn, arg);
