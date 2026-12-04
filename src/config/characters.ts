@@ -48,6 +48,8 @@ export interface CharacterDefinition {
   displayName: string;
   /** Sprite scale applied to the spritesheet frames. */
   displayScale: number;
+  /** Visible height of the character on screen (px) — used to place UI above the head. */
+  visualHeight: number;
   /** Collision box in WORLD pixels, bottom-centred on the feet. */
   body: { width: number; height: number };
   movement: MovementStats;
@@ -61,9 +63,10 @@ export interface CharacterDefinition {
 export const CHARACTERS: Record<CharacterId, CharacterDefinition> = {
   human: {
     id: 'human',
-    displayName: 'Humain',
-    displayScale: 0.5,
-    body: { width: 44, height: 118 },
+    displayName: 'Georges',
+    displayScale: 0.52,
+    visualHeight: 120,
+    body: { width: 48, height: 112 },
     movement: {
       maxSpeed: 270,
       acceleration: 2200,
@@ -88,6 +91,7 @@ export const CHARACTERS: Record<CharacterId, CharacterDefinition> = {
     id: 'dog',
     displayName: 'Harley',
     displayScale: 0.42,
+    visualHeight: 70,
     body: { width: 54, height: 50 },
     movement: {
       maxSpeed: 320,

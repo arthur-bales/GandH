@@ -61,7 +61,7 @@ export class CharacterManager {
   /** Arrow above the active character + camera. */
   update(time: number, dt: number): void {
     const a = this.active;
-    const top = a.y - (a.debugBodyOnly ? a.def.body.height : a.def.body.height * 1.35);
+    const top = a.y - (a.debugBodyOnly ? a.def.body.height : a.def.visualHeight);
     this.arrow.setPosition(a.x, top - 22 + Math.sin(time / 180) * 4);
     this.camera.update(dt);
   }

@@ -27,7 +27,7 @@ export class AnimViewerScene extends Phaser.Scene {
     this.add.text(W / 2, 26, 'Banc de test des animations', { fontFamily: FONT, fontSize: '26px', fontStyle: 'bold', color: '#2b2340' }).setOrigin(0.5);
     this.add.text(W / 2, 56, 'clic sur une animation : pause / lecture · la ligne rouge = ligne des pieds (ancrage)', { fontFamily: FONT, fontSize: '14px', color: '#555' }).setOrigin(0.5);
 
-    let rowY = 100;
+    let rowY = 80;
     for (const id of CHARACTER_ORDER) {
       const def = CHARACTERS[id];
       const available = registerCharacterAnimations(this, id);
@@ -40,12 +40,12 @@ export class AnimViewerScene extends Phaser.Scene {
       }
       const m = SPRITE_MANIFESTS[id];
       const cellW = 118;
-      const cellH = 150;
+      const cellH = def.visualHeight + 70;
       const perRow = Math.floor((W - 40) / cellW);
       names.forEach((name, i) => {
         const cx = 20 + (i % perRow) * cellW + cellW / 2;
         const top = rowY + 30 + Math.floor(i / perRow) * cellH;
-        const foot = top + 100;
+        const foot = top + def.visualHeight + 18;
         const g = this.add.graphics();
         g.fillStyle(0xffffff, 1).fillRoundedRect(cx - cellW / 2 + 4, top, cellW - 8, cellH - 8, 10);
         g.lineStyle(1, 0xe74c3c, 0.8).lineBetween(cx - cellW / 2 + 10, foot, cx + cellW / 2 - 10, foot);

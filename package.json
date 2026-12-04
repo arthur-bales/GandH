@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
-    "sprites": "python3 tools/process_spritesheets.py dog human"
+    "sprites": "python3 tools/process_spritesheets.py dog human",
+    "playtest": "node tests/playtest.cjs"
   },
   "dependencies": {
     "phaser": "^3.90.0"

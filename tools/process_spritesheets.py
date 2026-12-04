@@ -62,7 +62,16 @@ CHARACTERS = {
         "reference": "idle",
         "output_scale": 0.5,
         "padding": 4,
-        "sheets": {},  # filled once the human sheets are delivered
+        "sheets": {
+            "idle":     {"expected": 6},
+            "run":      {"expected": 8},
+            "jump":     {"expected": 4},
+            "fall":     {"expected": 2},
+            "landing":  {"expected": 3},
+            "hurt":     {"expected": 3},
+            "interact": {"expected": 4},
+            "death":    {"expected": 5},
+        },
     },
 }
 

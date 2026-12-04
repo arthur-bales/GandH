@@ -179,7 +179,8 @@ export class LevelLoader {
       level.parallax.push({ obj, factor });
     };
     add(`${t.tileset}_cloud`, 40, 70, 0.08);
-    add(`${t.tileset}_hills_far`, cam.height - 330, 200, 0.2);
-    add(`${t.tileset}_hills_near`, cam.height - 220, 160, 0.4);
+    const horizon = cam.height * 0.66; // roughly where the ground line sits on screen
+    add(`${t.tileset}_hills_far`, horizon - 190, 200, 0.2);
+    add(`${t.tileset}_hills_near`, horizon - 140, 160, 0.4);
   }
 }

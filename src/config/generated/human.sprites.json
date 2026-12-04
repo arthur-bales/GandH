@@ -1,8 +1,68 @@
 {
   "character": "human",
-  "frameWidth": 0,
-  "frameHeight": 0,
-  "anchor": { "x": 0.5, "y": 1 },
-  "footPadding": 0,
-  "animations": {}
+  "frameWidth": 272,
+  "frameHeight": 296,
+  "anchor": {
+    "x": 0.5,
+    "y": 0.9865
+  },
+  "footPadding": 4,
+  "animations": {
+    "idle": {
+      "file": "assets/characters/human/human_idle.webp",
+      "frames": 6,
+      "sheetWidth": 1632,
+      "sheetHeight": 296,
+      "sourceScale": 0.5
+    },
+    "run": {
+      "file": "assets/characters/human/human_run.webp",
+      "frames": 8,
+      "sheetWidth": 2176,
+      "sheetHeight": 296,
+      "sourceScale": 0.6387
+    },
+    "jump": {
+      "file": "assets/characters/human/human_jump.webp",
+      "frames": 4,
+      "sheetWidth": 1088,
+      "sheetHeight": 296,
+      "sourceScale": 0.3406
+    },
+    "fall": {
+      "file": "assets/characters/human/human_fall.webp",
+      "frames": 2,
+      "sheetWidth": 544,
+      "sheetHeight": 296,
+      "sourceScale": 0.2601
+    },
+    "landing": {
+      "file": "assets/characters/human/human_landing.webp",
+      "frames": 3,
+      "sheetWidth": 816,
+      "sheetHeight": 296,
+      "sourceScale": 0.5038
+    },
+    "hurt": {
+      "file": "assets/characters/human/human_hurt.webp",
+      "frames": 3,
+      "sheetWidth": 816,
+      "sheetHeight": 296,
+      "sourceScale": 0.5103
+    },
+    "interact": {
+      "file": "assets/characters/human/human_interact.webp",
+      "frames": 4,
+      "sheetWidth": 1088,
+      "sheetHeight": 296,
+      "sourceScale": 0.3296
+    },
+    "death": {
+      "file": "assets/characters/human/human_death.webp",
+      "frames": 5,
+      "sheetWidth": 1360,
+      "sheetHeight": 296,
+      "sourceScale": 0.481
+    }
+  }
 }

@@ -28,13 +28,18 @@ export class Crate extends Phaser.Physics.Arcade.Image {
 
   /** Called while a pusher is in contact and moving into the crate. */
   push(dir: number, speed: number): void {
-    if (!(this.body.blocked.down || this.body.touching.down)) return;
+    // ground state from the end of the previous step: during a physics step the
+    // crate's own ground collision may not have been resolved yet.
+    if (!this.grounded) return;
     this.pushDir = dir;
     this.pushSpeed = speed;
     this.pushTime = Crate.PUSH_HOLD;
   }
 
+  private grounded = false;
+
   step(dt: number): void {
+    this.grounded = this.body.blocked.down || this.body.touching.down;
     if (this.pushTime > 0) {
       this.pushTime -= dt;
       this.body.setDragX(0);

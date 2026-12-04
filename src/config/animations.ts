@@ -63,7 +63,13 @@ const COMMON: Partial<Record<AnimName, AnimationSettings>> = {
 };
 
 export const ANIMATION_SETTINGS: Record<CharacterId, Partial<Record<AnimName, AnimationSettings>>> = {
-  human: { ...COMMON },
+  human: {
+    ...COMMON,
+    run: { fps: 14, loop: true, fallback: 'idle' },
+    // Jump sheet: 0 crouch, 1 take-off, 2 airborne; frame 3 is a landing pose.
+    jump: { fps: 12, loop: false, frames: [0, 1, 2], fallback: 'idle' },
+    interact: { fps: 9, loop: false, fallback: 'idle', priority: 5, lockMovement: true },
+  },
   dog: {
     ...COMMON,
     // Jump sheet: frames 0-2 = take-off → airborne; frame 3 is a "back on the ground" pose.

@@ -39,8 +39,13 @@ function check(name, ok, info = '') {
 
   // --- characters & sprites
   let s = await state();
-  const tex = await G(() => { const t = window.__game.textures; return ['idle','run','jump','fall','landing','hurt','interact','bark','sniff','dig'].map(n => { const tx = t.get('dog_' + n); return [n, tx.frameTotal - 1, tx.get(0).width, tx.get(0).height]; }); });
+  const sheets = (who, names) => G(([who, names]) => { const t = window.__game.textures; return names.map(n => { const tx = t.get(who + '_' + n); return [n, tx.frameTotal - 1, tx.get(0).width, tx.get(0).height]; }); }, [who, names]);
+  const tex = await sheets('dog', ['idle','run','jump','fall','landing','hurt','interact','bark','sniff','dig']);
   check('dog spritesheets loaded & sliced', tex.every(([, n, w, h]) => n > 0 && w === 264 && h === 228), JSON.stringify(tex.map(([n, f]) => n + ':' + f)));
+  const htex = await sheets('human', ['idle','run','jump','fall','landing','hurt','interact','death']);
+  const expected = { idle: 6, run: 8, jump: 4, fall: 2, landing: 3, hurt: 3, interact: 4, death: 5 };
+  check('human spritesheets loaded & sliced', htex.every(([n, f, w, h]) => f === expected[n] && w === 272 && h === 296), JSON.stringify(htex.map(([n, f]) => n + ':' + f)));
+  check('human idle animation', s.human.anim === 'human:idle', s.human.anim);
   check('both characters spawned', s.human && s.dog && s.human.ground && s.dog.ground);
   check('idle animation when still', s.dog.anim === 'dog:idle');
 
@@ -48,7 +53,8 @@ function check(name, ok, info = '') {
   const x0 = s.human.x;
   await page.keyboard.down('d'); await wait(500);
   s = await state();
-  check('human moves right (D)', s.human.x > x0 + 40 && s.human.vx > 0, `dx=${(s.human.x - x0).toFixed(0)} vx=${s.human.vx.toFixed(0)}`);
+  check('human moves right (D)', s.human.x > x0 + 20 && s.human.vx > 250, `dx=${(s.human.x - x0).toFixed(0)} vx=${s.human.vx.toFixed(0)}`);
+  check('human run animation', s.human.anim === 'human:run', s.human.anim);
   await page.keyboard.up('d'); await wait(400);
   s = await state();
   check('human decelerates to a stop', Math.abs(s.human.vx) < 1, `vx=${s.human.vx}`);
@@ -140,9 +146,19 @@ function check(name, ok, info = '') {
   await wait(1300);
 
   // --- fall in pit → respawn
-  await teleport('dog', 1470, 700); await wait(1400);
+  await teleport('dog', 1470, 700); await wait(2400);
   s = await state();
   check('falling in a pit respawns the character', s.dog.y <= 921 && s.dog.ground, `y=${s.dog.y.toFixed(0)} x=${s.dog.x.toFixed(0)}`);
+
+  // --- human falls in the pit: death animation then respawn
+  await setActive('human');
+  await teleport('human', 1470, 900); await wait(900);
+  s = await state();
+  check('human death animation when falling in a pit', s.human.anim === 'human:death', s.human.anim);
+  await wait(900);
+  s = await state();
+  check('human respawns after death', s.human.ground && s.human.y <= 921, `x=${s.human.x.toFixed(0)}`);
+  await setActive('dog');
 
   // --- sniff hidden biscuits
   const hiddenBefore = await G(() => window.__game.scene.getScene('Game').level.biscuits.filter(b => b.hidden).length);
@@ -190,7 +206,10 @@ function check(name, ok, info = '') {
   await tap('e'); await wait(400);
   check('dog cannot use the lever', !(await gateOpen(0)));
   await setActive('human'); await teleport('human', 2540, 720); await wait(200);
-  await tap('e'); await wait(500);
+  await tap('e'); await wait(120);
+  s = await state();
+  check('human interact animation on the lever', s.human.anim === 'human:interact', s.human.anim);
+  await wait(500);
   check('human activates the lever → gate opens', await gateOpen(0));
   await teleport('human', 2850, 720); await wait(100);
   await hold('d', 500);

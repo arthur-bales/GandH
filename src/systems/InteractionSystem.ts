@@ -72,7 +72,7 @@ export class InteractionSystem {
     } else if (!busy && c.has('sniff') && this.collectibles.hiddenNear(c.x, c.y, SNIFF_RADIUS).length > 0) {
       prompt = `${this.touchMode ? '👃' : 'R'} : Renifler — ça sent le biscuit !`;
     }
-    this.showPrompt(prompt, this.current ? this.current.promptPosition : new Phaser.Math.Vector2(c.x, c.y - c.def.body.height * 1.8));
+    this.showPrompt(prompt, this.current ? this.current.promptPosition : new Phaser.Math.Vector2(c.x, c.y - c.def.visualHeight - 45));
 
     if (busy) return;
     if (input.interactPressed) {

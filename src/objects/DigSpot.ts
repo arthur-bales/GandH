@@ -26,7 +26,7 @@ export class DigSpot implements Interactable {
   }
 
   promptText(c: Character): string {
-    return c.has('dig') ? 'Creuser' : 'Le chien pourrait creuser ici';
+    return c.has('dig') ? 'Creuser' : 'Harley pourrait creuser ici';
   }
 
   interact(c: Character): void {

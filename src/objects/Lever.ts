@@ -22,7 +22,7 @@ export class Lever implements Interactable {
   }
 
   promptText(c: Character): string {
-    return this.canInteract(c) ? 'Activer le levier' : 'Seul l’humain peut l’activer';
+    return this.canInteract(c) ? 'Activer le levier' : 'Seul Georges peut l’activer';
   }
 
   interact(c: Character): void {

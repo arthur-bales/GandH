@@ -58,7 +58,7 @@ export class Sign {
     bg.fillStyle(0xffffff, 0.95).fillRoundedRect(-w / 2, -h / 2, w, h, 10);
     bg.lineStyle(2, 0x2b2340, 0.8).strokeRoundedRect(-w / 2, -h / 2, w, h, 10);
     const bx = Math.max(x, w / 2 + 12);
-    this.bubble = scene.add.container(bx, y - 90 - h / 2, [bg, t]).setDepth(DEPTH.prompts).setAlpha(0);
+    this.bubble = scene.add.container(bx, y - 165 - h / 2, [bg, t]).setDepth(DEPTH.prompts).setAlpha(0);
   }
   update(px: number, py: number): void {
     const near = Math.abs(px - this.x) < 160 && Math.abs(py - this.y) < 200;
