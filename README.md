@@ -136,7 +136,7 @@ Test : `node tests/forest2.cjs` (44 vérifications, dont le switch au toucher su
 ## Niveau 3 — Sur la route du retour
 
 `src/levels/road3.ts` : conduite arcade du Trafic sur une route à défilement horizontal, du départ jusqu'à la maison.
-Le niveau suit cinq séquences : dialogue de départ, premiers manifestants (« Dégage la route ! »), section dense avec décors et biscuits,
+Le niveau suit cinq séquences : dialogue de départ, premiers manifestants (« Écrase les manifestants LFI ! »), section dense avec décors et biscuits,
 dernière ligne droite intense, puis arrivée automatique devant la maison et écran de fin, qui débloque `level4` (niveau pas encore créé).
 
 Contrôles :

@@ -99,7 +99,7 @@ export const road3: DrivingLevelDefinition = {
   speedZones: [{ x0: 8300, x1: 9750, limit: 60, fine: 2 }],
   props: [...landmarks, ...verge()],
   hints: [
-    { x: 2050, text: 'Dégage la route !' },
+    { x: 2050, text: 'Écrase les manifestants LFI !' },
     { x: 5050, text: 'La route se complique…' },
     { x: 8050, text: 'Radar : 60 km/h maximum !' },
     { x: 11850, text: 'Dernière ligne droite !' },
