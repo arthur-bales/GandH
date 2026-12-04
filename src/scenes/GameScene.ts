@@ -112,7 +112,9 @@ export class GameScene extends Phaser.Scene {
 
     VirtualInput.reset();
     this.startTime = this.time.now;
-    if (!this.scene.isActive('UI')) this.scene.launch('UI');
+    // the HUD depends on the level's playable characters (switch button, hearts…): rebuild it for every level
+    if (this.scene.isActive('UI') || this.scene.isPaused('UI')) this.scene.get('UI').scene.restart();
+    else this.scene.launch('UI');
     bus.emit(EV.levelReady, def.name);
     bus.emit(EV.activeCharacterChanged, this.chars.active.id);
     bus.emit(EV.biscuitsChanged, this.collectibles.collected, total);

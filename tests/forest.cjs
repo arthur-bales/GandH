@@ -175,6 +175,11 @@ function check(name, ok, info = '') {
   await page.waitForFunction(() => window.__game.scene.getScene('Game')?.level?.def.id === 'forest2' && window.__game.scene.getScene('Game').chars, null, { timeout: 15000 }).catch(() => {});
   const next2 = await G_(() => { const sc = window.__game.scene.getScene('Game'); return { id: sc.level.def.id, chars: sc.chars.characters.map((c) => c.id) }; });
   check('Niveau suivant starts level 2 with both characters', next2.id === "forest2" && next2.chars.length === 2, JSON.stringify(next2));
+  await page.waitForTimeout(1200);
+  const hud = await G_(() => { const u = window.__game.scene.getScene('UI'); return { sw: u.touch.switchBtn.gfx.visible, n: u.playable.length }; });
+  check('level 2 HUD after Niveau suivant: switch button + both characters', hud.sw && hud.n === 2, JSON.stringify(hud));
+  await page.keyboard.press('Tab'); await wait(300);
+  check('TAB switches character after Niveau suivant', (await G_(() => window.__game.scene.getScene('Game').chars.active.id)) === 'dog');
   // title screen: JOUER now continues at level 2, level buttons shown
   await page.goto(BASE);
   await page.waitForFunction(() => window.__game && window.__game.scene.isActive('Title'), null, { timeout: 20000 });
