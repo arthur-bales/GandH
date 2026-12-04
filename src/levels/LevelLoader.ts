@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH } from '../config/gameConfig';
 import { CHARACTERS } from '../config/characters';
 import { generateThemeTextures } from '../utils/ProvisionalTextures';
-import type { DecorDef, LevelDefinition, PlatformDef } from './types';
+import type { DecorDef, HintDone, LevelDefinition, PlatformDef } from './types';
 import { Biscuit } from '../objects/Biscuit';
 import { Crate } from '../objects/Crate';
 import { Gate } from '../objects/Gate';
@@ -10,7 +10,7 @@ import { Lever } from '../objects/Lever';
 import { MovingPlatform } from '../objects/MovingPlatform';
 import { DigSpot } from '../objects/DigSpot';
 import { BarkTarget } from '../objects/BarkTarget';
-import { Checkpoint, Goal, Hazard, Sign, drawTunnel } from '../objects/Props';
+import { Checkpoint, Goal, Hazard, Hint, PressurePlate, Sign, drawTunnel } from '../objects/Props';
 import { BouncePad } from '../objects/BouncePad';
 import { DECOR_SETS, propInfo } from '../config/forest';
 import type { Activatable, Interactable } from '../objects/types';
@@ -33,6 +33,10 @@ export interface BuiltLevel {
   goal: Goal | null;
   parallax: { obj: Phaser.GameObjects.TileSprite; factor: number }[];
   bouncePads: BouncePad[];
+  plates: PressurePlate[];
+  hints: { hint: Hint; done?: HintDone; after?: HintDone }[];
+  /** Vehicle waiting at the exit (see LevelDefinition.exitVehicle). */
+  vehicle: Phaser.GameObjects.Image | null;
   /** Called every frame with the camera (illustrated backdrop parallax). */
   onCamera: ((cam: Phaser.Cameras.Scene2D.Camera) => void)[];
 }
@@ -67,6 +71,9 @@ export class LevelLoader {
       goal: null,
       parallax: [],
       bouncePads: [],
+      plates: [],
+      hints: [],
+      vehicle: null,
       onCamera: [],
     };
     const skin = (name?: string) => LevelLoader.skin(def, name);
@@ -74,12 +81,19 @@ export class LevelLoader {
     LevelLoader.buildBackground(scene, def, level);
     def.platforms.forEach((p, i) => LevelLoader.buildPlatform(scene, def, p, level, i));
     def.decor?.forEach((d) => LevelLoader.buildDecor(scene, def, d));
+    const v = def.exitVehicle;
+    if (v && scene.textures.exists(v.key)) {
+      // drawn as is (no decor tint): it is the family's own van
+      level.vehicle = scene.add.image(v.x, v.y + 4, v.key).setOrigin(0.5, 1).setScale(v.scale).setFlipX(!!v.flipX).setDepth(DEPTH.objects - 1);
+      const shadow = scene.add.ellipse(v.x, v.y + 2, level.vehicle.displayWidth * 0.9, 22, 0x0b0812, 0.45).setDepth(DEPTH.objects - 2);
+      level.vehicle.setData('shadow', shadow);
+    }
 
     const activatables = new Map<string, Activatable>();
     // first pass: things that can be targeted
     for (const o of def.objects) {
       if (o.type === 'gate') {
-        const g = new Gate(scene, o.id, o.x, o.y, o.width, o.height, skin(o.skin));
+        const g = new Gate(scene, o.id, o.x, o.y, o.width, o.height, skin(o.skin), o.tile);
         level.gates.push(g);
         activatables.set(o.id, g);
       } else if (o.type === 'movingPlatform') {
@@ -104,10 +118,10 @@ export class LevelLoader {
           level.biscuits.push(new Biscuit(scene, o.x, o.y, o.hidden));
           break;
         case 'crate':
-          level.crates.push(new Crate(scene, o.x, o.y, o.size));
+          level.crates.push(new Crate(scene, o.x, o.y, o.size, skin(o.skin)));
           break;
         case 'lever':
-          level.interactables.push(new Lever(scene, o.x, o.y, resolve(o.targets)));
+          level.interactables.push(new Lever(scene, o.x, o.y, resolve(o.targets), o.skin));
           break;
         case 'digSpot': {
           const spot = new DigSpot(scene, o.x, o.y, (x, y) => {
@@ -151,6 +165,23 @@ export class LevelLoader {
         case 'bouncePad': {
           const sk = skin(o.skin);
           level.bouncePads.push(new BouncePad(scene, o.x, o.y, o.height, sk, sk ? propInfo(sk)?.surface ?? 0 : 0, o.scale));
+          break;
+        }
+        case 'pressurePlate': {
+          const targets = resolve(o.targets).map((t) => (t instanceof Gate ? t : { setHeld: (on: boolean) => t.setActivated(on) }));
+          level.plates.push(new PressurePlate(scene, o.x, o.y, targets));
+          break;
+        }
+        case 'hint': {
+          const touch = scene.sys.game.device.input.touch;
+          const text = o.text
+            .replace('{switch}', touch ? 'le bouton CHANGER' : 'TAB')
+            .replace('{interact}', touch ? 'le bouton action' : 'E')
+            .replace('{bark}', touch ? 'le bouton aboyer' : 'B')
+            .replace('{sniff}', touch ? 'le bouton renifler' : 'R');
+          const hint = new Hint(scene, o.x, o.y, text, o.for, o.range);
+          hint.armed = !o.after;
+          level.hints.push({ hint, done: o.done, after: o.after });
           break;
         }
         case 'gate':
@@ -265,6 +296,7 @@ export class LevelLoader {
     // decor is dimmed (more for the back layer) so it never competes with interactive objects
     const dim = d.layer === 'back' ? 0x8e8aa6 : d.layer === 'front' ? 0xc4c2d0 : 0xb8b6c8;
     img.setTint(d.tint ?? dim);
+    if (d.blend === 'add') img.setBlendMode(Phaser.BlendModes.ADD);
     if (d.sway) {
       scene.tweens.add({ targets: img, angle: { from: -2, to: 2 }, duration: 1800 + ((d.x * 7) % 900), yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     }

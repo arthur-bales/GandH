@@ -67,7 +67,7 @@ export class InputManager {
       bark: this.isDown('bark') || VirtualInput.bark,
       sniff: this.isDown('sniff') || VirtualInput.sniff,
     };
-    const pressed = (h: Held) => (held[h] && !this.prev[h]) || this.latch[h];
+    const pressed = (h: Held) => (held[h] && !this.prev[h]) || this.latch[h] || VirtualInput.taps.has(h);
     const frame: InputFrame = {
       moveX: left === right ? 0 : left ? -1 : 1,
       jumpHeld: held.jump,
@@ -79,6 +79,7 @@ export class InputManager {
     };
     this.prev = held;
     for (const k of Object.keys(this.latch) as Held[]) this.latch[k] = false;
+    VirtualInput.taps.clear();
     return frame;
   }
 

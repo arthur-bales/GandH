@@ -134,6 +134,9 @@ export class UIScene extends Phaser.Scene {
 
   /** Story card at the top of the screen; fades by itself (or on any key / tap). */
   private showIntro(lines: string[]): void {
+    const game = this.scene.get('Game') as GameScene;
+    game.introOpen = true;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => (game.introOpen = false));
     const W = this.scale.width;
     const t = this.add.text(0, 0, lines.join('\n'), { fontFamily: FONT, fontSize: '30px', color: '#fff7e0', align: 'center', lineSpacing: 8, stroke: '#2b2340', strokeThickness: 3 }).setOrigin(0.5);
     const w = Math.min(W - 40, t.width + 60);
@@ -147,6 +150,7 @@ export class UIScene extends Phaser.Scene {
     const close = () => {
       if (closed) return;
       closed = true;
+      game.introOpen = false;
       this.tweens.add({ targets: card, alpha: 0, duration: 600, onComplete: () => card.destroy() });
     };
     this.closeIntro = close;
@@ -333,6 +337,7 @@ export class UIScene extends Phaser.Scene {
         return;
       }
       this.overlay = this.panel(r.title ?? 'Niveau terminé !', [...(r.lines ?? []), `Biscuits : ${r.collected} / ${r.total}`, `Temps : ${m}:${s}`], [
+        { label: 'Niveau suivant  ▶', action: () => (def.next ? this.startLevel(def.next) : this.toast('Le prochain niveau arrive bientôt !')) },
         { label: 'Rejouer', action: () => this.restart() },
         { label: 'Menu principal', action: () => this.toTitle() },
       ]);

@@ -10,7 +10,13 @@ export const VirtualInput = {
   switchCharacter: false,
   bark: false,
   sniff: false,
+  /**
+   * Buttons pressed since the game last read them: a very quick tap (finger
+   * down and up between two frames) still counts as one press.
+   */
+  taps: new Set<string>(),
   reset(): void {
+    this.taps.clear();
     this.left = this.right = this.jump = this.interact = false;
     this.switchCharacter = this.bark = this.sniff = false;
   },

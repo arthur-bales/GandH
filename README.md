@@ -120,3 +120,15 @@ Checklist :
 ## Sons
 
 Effets sonores synthétisés en WebAudio (`src/audio/Sfx.ts`) : biscuit, saut, rebond (champignon), creuser, aboyer. Aucun fichier audio requis ; pour utiliser un vrai son, charger un asset audio nommé `sfx_<nom>` (ex. `sfx_bark`). Option « Son » dans le menu pause (mémorisée). La musique sera ajoutée séparément.
+
+## Niveau 2 — Retrouver le Trafic
+
+`src/levels/forest2.ts` : Harley et Georges sont jouables (TAB / bouton CHANGER). Le niveau apprend le changement de personnage :
+terrier + pierre runique (Harley) qui libère le passage de Georges, rocher à pousser + levier (Georges) qui fait dériver le tronc,
+falaise à deux chemins (rocher pour Georges, terrier pour Harley), dalle à pression tenue par Georges pendant que Harley passe la trappe et aboie,
+puis le Trafic (`tools/process_van.py` → `public/assets/props/vehicles/trafic.webp`) qui repart avec les deux.
+
+Nouveaux objets de niveau : `pressurePlate`, `hint` (bulles contextuelles qui disparaissent une fois l'action faite), `crate.skin`, `gate.tile`, `lever.skin`, `exitVehicle`.
+Progression sauvegardée dans `localStorage` (`src/core/Progress.ts`) : niveaux débloqués et meilleurs résultats ; JOUER reprend au dernier niveau débloqué, boutons Niveau 1 / Niveau 2 sur l'écran titre.
+
+Test : `node tests/forest2.cjs` (44 vérifications, dont le switch au toucher sur mobile).

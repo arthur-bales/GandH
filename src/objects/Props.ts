@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { HIGHLIGHT, highlight, unhighlight } from '../utils/highlight';
 import { DEPTH, FONT } from '../config/gameConfig';
+import { bus, EV } from '../core/events';
 
 /** Damaging zone (thorns, wolf traps…). */
 export class Hazard {
@@ -150,4 +151,73 @@ export function drawTunnel(scene: Phaser.Scene, x: number, y: number, w: number,
   const fg = scene.add.graphics().setDepth(DEPTH.foreground);
   fg.fillStyle(0x6d6875, 1).fillRoundedRect(x - 14, y - 16, 28, h + 16, 8).fillRoundedRect(x + w - 14, y - 16, 28, h + 16, 8);
   fg.fillStyle(0x8e8a96, 1).fillRect(x - 10, y - 12, 20, 6).fillRect(x + w - 10, y - 12, 20, 6);
+}
+
+/**
+ * Stone slab: holds its gates open while something heavy stands on it
+ * (Georges or a pushed block). Harley is too light.
+ */
+export class PressurePlate {
+  readonly rect: Phaser.Geom.Rectangle;
+  pressed = false;
+  private slab: Phaser.GameObjects.Image;
+  private rune: Phaser.GameObjects.Image;
+  private lightWarned = false;
+
+  constructor(private scene: Phaser.Scene, readonly x: number, readonly y: number, private targets: { setHeld(on: boolean): void }[]) {
+    this.slab = scene.add.image(x, y + 4, 'pressure_plate').setOrigin(0.5, 1).setDepth(DEPTH.objects);
+    highlight(scene, this.slab, HIGHLIGHT.action, 3);
+    this.rune = scene.add.image(x, y - 6, 'soft_glow').setTint(0x6fe7ff).setBlendMode(Phaser.BlendModes.ADD).setScale(0.55, 0.25).setAlpha(0).setDepth(DEPTH.objects + 1);
+    this.rect = new Phaser.Geom.Rectangle(x - 46, y - 40, 92, 44);
+  }
+
+  /** `heavy`: something heavy stands on it; `light`: only something too light (the dog). */
+  update(heavy: boolean, light: boolean): void {
+    if (light && !heavy && !this.pressed && !this.lightWarned) {
+      this.lightWarned = true;
+      bus.emit(EV.toast, 'Harley est trop léger !');
+    }
+    if (!light) this.lightWarned = false;
+    if (heavy === this.pressed) return;
+    this.pressed = heavy;
+    this.scene.tweens.killTweensOf([this.slab, this.rune]);
+    this.scene.tweens.add({ targets: this.slab, y: this.y + 4 + (heavy ? 7 : 0), duration: 120, ease: 'Quad.easeOut' });
+    this.scene.tweens.add({ targets: this.rune, alpha: heavy ? 0.9 : 0, duration: 200 });
+    if (heavy) this.scene.cameras.main.shake(90, 0.002);
+    this.targets.forEach((t) => t.setHeld(heavy));
+  }
+}
+
+/** Short contextual tutorial bubble, without a board (see LevelObjectDef 'hint'). */
+export class Hint {
+  private bubble: Phaser.GameObjects.Container;
+  private shown = false;
+  done = false;
+  /** False while its `after` condition is not met yet. */
+  armed = true;
+
+  constructor(private scene: Phaser.Scene, readonly x: number, readonly y: number, text: string, readonly forId?: string, readonly range = 260) {
+    const t = scene.add.text(0, 0, text, { fontFamily: FONT, fontSize: '22px', color: '#2b2340', align: 'center', lineSpacing: 4 }).setOrigin(0.5);
+    const w = t.width + 32;
+    const h = t.height + 20;
+    const bg = scene.add.graphics();
+    bg.fillStyle(0x2b2340, 1).fillRect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8);
+    bg.fillStyle(0xfff3c4, 1).fillRect(-w / 2, -h / 2, w, h);
+    bg.lineStyle(2, 0xc9a227, 1).strokeRect(-w / 2 + 4, -h / 2 + 4, w - 8, h - 8);
+    bg.fillStyle(0x2b2340, 1).fillTriangle(-10, h / 2 + 3, 10, h / 2 + 3, 0, h / 2 + 16);
+    bg.fillStyle(0xfff3c4, 1).fillTriangle(-5, h / 2 - 1, 5, h / 2 - 1, 0, h / 2 + 8);
+    this.bubble = scene.add.container(x, y - h / 2 - 16, [bg, t]).setDepth(DEPTH.prompts).setAlpha(0).setScale(0.9);
+    scene.tweens.add({ targets: this.bubble, y: this.bubble.y - 6, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+
+  get visible(): boolean {
+    return this.shown;
+  }
+
+  update(activeId: string, ax: number, ay: number, enabled = true): void {
+    const near = enabled && this.armed && !this.done && (!this.forId || this.forId === activeId) && Math.abs(ax - this.x) < this.range && Math.abs(ay - this.y) < 420;
+    if (near === this.shown) return;
+    this.shown = near;
+    this.scene.tweens.add({ targets: this.bubble, alpha: near ? 1 : 0, scale: near ? 1 : 0.9, duration: near ? 220 : 300, ease: near ? 'Back.easeOut' : 'Quad.easeIn' });
+  }
 }

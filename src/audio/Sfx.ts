@@ -7,7 +7,7 @@ import Phaser from 'phaser';
  * key `sfx_<name>` (e.g. `sfx_bark`): it is played instead of the synth.
  * Music will be a separate system.
  */
-export type SfxName = 'biscuit' | 'jump' | 'bounce' | 'dig' | 'bark';
+export type SfxName = 'biscuit' | 'jump' | 'bounce' | 'dig' | 'bark' | 'engine';
 
 interface PlayOptions {
   /** Pitch multiplier (e.g. the human jumps lower than the dog). */
@@ -124,6 +124,12 @@ const SYNTH: Record<SfxName, (ctx: AudioContext, p: number, v: number) => void> 
       noise(ctx, at, 0.11, 0.55 * v, 1500 * p, 0.9);
       tone(ctx, { type: 'sine', f0: 110, f1: 55, dur: 0.1, vol: 0.45, at }, p, v);
     }
+  },
+  // van engine: starter cough, then a rumble rising as it drives away
+  engine: (ctx, p, v) => {
+    for (let i = 0; i < 3; i++) noise(ctx, i * 0.09, 0.07, 0.35 * v, 300, 1.2);
+    tone(ctx, { type: 'sawtooth', f0: 48, f1: 95, dur: 1.6, vol: 0.5, at: 0.3, band: { freq: 260, q: 1.4 } }, p, v);
+    tone(ctx, { type: 'square', f0: 24, f1: 48, dur: 1.6, vol: 0.22, at: 0.3 }, p, v);
   },
   // "ouaf": voiced growl through a band-pass + a short breath of noise
   bark: (ctx, p, v) => {

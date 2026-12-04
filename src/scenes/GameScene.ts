@@ -19,6 +19,8 @@ import { DEPTH } from '../config/gameConfig';
 import { Sfx } from '../audio/Sfx';
 import { updateHighlights } from '../utils/highlight';
 import { registerCharacterAnimations } from '../characters/animationRegistry';
+import { Progress } from '../core/Progress';
+import type { HintDone } from '../levels/types';
 
 const MAX_DT = 1 / 30;
 
@@ -34,6 +36,11 @@ export class GameScene extends Phaser.Scene {
   private levelId = '';
   /** Non-playable characters standing in the level (by character id). */
   npcs = new Map<CharacterId, Phaser.GameObjects.Sprite>();
+  /** The player has switched character at least once in this level (hints). */
+  switched = false;
+  private missingWarned = false;
+  /** The UI's story card is on screen (hints wait for it to close: they would overlap). */
+  introOpen = false;
   /** Story intro already shown for this level (survives UI rebuilds, reset on restart). */
   introShown = false;
 
@@ -47,6 +54,9 @@ export class GameScene extends Phaser.Scene {
     this.respawn.clear();
     this.npcs.clear();
     this.introShown = false;
+    this.switched = false;
+    this.missingWarned = false;
+    this.introOpen = false;
   }
 
   create(): void {
@@ -86,6 +96,12 @@ export class GameScene extends Phaser.Scene {
     this.interactions.touchMode = this.sys.game.device.input.touch;
 
     this.setupColliders(all);
+    // gates never close onto a character or a block standing in the doorway
+    const tmp = new Phaser.Geom.Rectangle();
+    const blockers = () => [...all.map((c) => c.body), ...this.level.crates.map((k) => k.body)];
+    for (const g of this.level.gates) {
+      g.isOccupied = (r) => blockers().some((b) => Phaser.Geom.Intersects.RectangleToRectangle(r, tmp.setTo(b.x, b.y, b.width, b.height)));
+    }
 
     this.input.keyboard?.on('keydown-F1', () => {
       const on = !this.physics.world.drawDebug;
@@ -176,7 +192,10 @@ export class GameScene extends Phaser.Scene {
     const input = this.input2.read();
     this.lastMoveX = input.moveX;
 
-    if (!this.finished && input.switchPressed) this.chars.switchNext();
+    if (!this.finished && input.switchPressed && this.chars.characters.length > 1) {
+      this.chars.switchNext();
+      this.switched = true;
+    }
 
     const active = this.chars.active;
     for (const c of this.chars.characters) {
@@ -193,9 +212,51 @@ export class GameScene extends Phaser.Scene {
     for (const f of this.level.onCamera) f(cam);
     updateHighlights(this);
     for (const s of this.level.signs) s.update(active.x, active.y);
+    this.updatePlates();
+    this.updateHints(active);
 
     this.checkFalls();
     this.checkGoal();
+  }
+
+  /** Pressure plates: Georges or a block weighs enough, Harley does not. */
+  private updatePlates(): void {
+    const r = new Phaser.Geom.Rectangle();
+    const on = (plate: Phaser.Geom.Rectangle, b: Phaser.Physics.Arcade.Body) =>
+      Phaser.Geom.Intersects.RectangleToRectangle(plate, r.setTo(b.x, b.y, b.width, b.height)) && b.bottom <= plate.bottom + 2;
+    for (const p of this.level.plates) {
+      const heavy = this.chars.characters.some((c) => c.id === 'human' && c.controlsEnabled && on(p.rect, c.body)) || this.level.crates.some((k) => on(p.rect, k.body));
+      const light = this.chars.characters.some((c) => c.id === 'dog' && on(p.rect, c.body));
+      p.update(heavy, light);
+    }
+  }
+
+  /** Contextual hints: hidden for good once their condition is met. */
+  private updateHints(active: Character): void {
+    for (const h of this.level.hints) {
+      if (!h.hint.done && h.done && this.hintDone(h.done)) h.hint.done = true;
+      if (h.after && !h.hint.armed) h.hint.armed = this.hintDone(h.after);
+      h.hint.update(active.id, active.x, active.y, (this.introShown || !this.level.def.story) && !this.introOpen && !this.finished);
+    }
+  }
+
+  private hintDone(d: HintDone): boolean {
+    if (d.switched && this.switched) return true;
+    if (d.opened) {
+      const g = this.level.gates.find((x) => x.id === d.opened);
+      const m = this.level.movingPlatforms.find((x) => x.id === d.opened);
+      if (g?.everOpened || m?.activated) return true;
+    }
+    if (d.passed) {
+      const p = d.passed;
+      const ok = (c: Character) => c.x > p.x && (p.maxY === undefined || c.y <= p.maxY);
+      const cs = this.chars.characters;
+      if (p.who === 'any' && cs.some(ok)) return true;
+      if (p.who === 'both' && cs.every(ok)) return true;
+      const c = cs.find((x) => x.id === p.who);
+      if (c && ok(c)) return true;
+    }
+    return false;
   }
 
   private checkFalls(): void {
@@ -241,18 +302,88 @@ export class GameScene extends Phaser.Scene {
   private checkGoal(): void {
     const goal = this.level.goal;
     if (this.finished || !goal) return;
-    const inside = this.chars.characters.every((c) => goal.rect.contains(c.x, c.y - 4));
-    if (!inside) return;
+    const insideOf = this.chars.characters.map((c) => goal.rect.contains(c.x, c.y - 4));
+    if (!insideOf.every(Boolean)) {
+      // the controlled character made it, but not its partner: say who is missing (once)
+      const a = this.chars.active;
+      const missing = this.chars.characters.find((_c, i) => !insideOf[i]);
+      if (missing && missing !== a && goal.rect.contains(a.x, a.y - 4)) {
+        if (!this.missingWarned) {
+          this.missingWarned = true;
+          bus.emit(EV.toast, `Il manque ${missing.def.displayName} !`);
+        }
+      } else if (!goal.rect.contains(a.x, a.y - 4)) {
+        this.missingWarned = false;
+      }
+      return;
+    }
     this.finished = true;
-    const story = this.level.def.story;
+    const def = this.level.def;
+    const story = def.story;
+    const time = (this.time.now - this.startTime) / 1000;
+    Progress.complete(def.id, { biscuits: this.collectibles.collected, total: this.collectibles.total, time }, def.next);
+    const result = { collected: this.collectibles.collected, total: this.collectibles.total, time, title: story?.outroTitle, lines: story?.outro };
+    if (this.level.vehicle) {
+      this.departure(this.level.vehicle, story?.outroTitle);
+      this.time.delayedCall(3600, () => bus.emit(EV.levelComplete, result));
+      return;
+    }
     this.celebrate();
-    bus.emit(EV.levelComplete, {
-      collected: this.collectibles.collected,
-      total: this.collectibles.total,
-      time: (this.time.now - this.startTime) / 1000,
-      title: story?.outroTitle,
-      lines: story?.outro,
+    bus.emit(EV.levelComplete, result);
+  }
+
+  /**
+   * End of a level with a vehicle: Harley and Georges walk to the door and get
+   * in, the door slams, and the van drives away in a puff of smoke.
+   */
+  private departure(van: Phaser.GameObjects.Image, line?: string): void {
+    if (line) bus.emit(EV.toast, line);
+    const doorX = van.x + (van.flipX ? 1 : -1) * van.displayWidth * 0.05;
+    const human = this.chars.byId('human');
+    const dog = this.chars.byId('dog');
+    if (dog?.playAction('bark')) this.time.delayedCall(180, () => Sfx.play(this, 'bark'));
+    // hearts of joy
+    for (let i = 0; i < 6; i++) {
+      const h = this.add.text(doorX + Phaser.Math.Between(-60, 60), van.y - 120, '❤', { fontSize: `${Phaser.Math.Between(20, 32)}px`, color: '#ef476f' }).setOrigin(0.5).setDepth(DEPTH.effects);
+      this.tweens.add({ targets: h, y: h.y - Phaser.Math.Between(80, 150), alpha: 0, duration: 1300, delay: i * 120, ease: 'Cubic.easeOut', onComplete: () => h.destroy() });
+    }
+    this.chars.characters.forEach((c, i) => {
+      this.time.delayedCall(900 + i * 250, () => {
+        c.controlsEnabled = false;
+        c.body.setVelocity(0, 0);
+        c.body.setAllowGravity(false);
+        c.body.enable = false;
+        c.facing = doorX >= c.x ? 1 : -1;
+        c.setFlipX(c.facing < 0);
+        c.anim.cancelAction();
+        this.tweens.add({ targets: c, x: doorX + (c === human ? -10 : 14), alpha: 0, duration: 520, ease: 'Quad.easeIn' });
+      });
     });
+    const shadow = van.getData('shadow') as Phaser.GameObjects.Ellipse | undefined;
+    this.time.delayedCall(1700, () => {
+      this.cameras.main.shake(120, 0.004); // door slams
+      Sfx.play(this, 'engine');
+      const dir = van.flipX ? -1 : 1;
+      const rearX = () => van.x - dir * van.displayWidth * 0.5;
+      const puffs = this.time.addEvent({
+        delay: 70,
+        repeat: 26,
+        callback: () => {
+          const p = this.add.image(rearX(), van.y - 22, 'soft_glow').setTint(0x9a96a8).setAlpha(0.7).setScale(0.25).setDepth(DEPTH.objects);
+          this.tweens.add({ targets: p, x: p.x - dir * Phaser.Math.Between(30, 70), y: p.y - Phaser.Math.Between(20, 50), scale: 0.7, alpha: 0, duration: 700, onComplete: () => p.destroy() });
+        },
+      });
+      this.tweens.add({ targets: van, y: van.y - 3, duration: 90, yoyo: true, repeat: 3 });
+      this.tweens.add({
+        targets: [van, shadow].filter(Boolean),
+        x: `+=${dir * 1500}`,
+        duration: 2300,
+        delay: 350,
+        ease: 'Quad.easeIn',
+        onComplete: () => puffs.remove(),
+      });
+    });
+    void dog;
   }
 
   /** Reunion: the NPC turns toward the player and hearts fly up between them. */

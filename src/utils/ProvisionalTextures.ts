@@ -81,6 +81,31 @@ export function generateCommonTextures(scene: Phaser.Scene): void {
     g.fillStyle(0xe63946, 1).fillCircle(7, 8, 7);
     g.fillStyle(0xff8a8a, 1).fillCircle(5, 6, 2.5);
   });
+  // Forest lever: wooden handle with a leather grip on a mossy stone base
+  make(scene, 'lever_forest_base', 64, 30, (g) => {
+    g.fillStyle(0x3d3a4a, 1).fillRoundedRect(0, 8, 64, 22, 6);
+    g.fillStyle(0x6f6b7d, 1).fillRoundedRect(3, 10, 58, 16, 5);
+    g.fillStyle(0x8f8aa0, 1).fillRect(8, 12, 48, 4);
+    g.fillStyle(0x5f9e3a, 1).fillEllipse(14, 10, 22, 8).fillEllipse(44, 9, 26, 7);
+    g.fillStyle(0x8fd16a, 1).fillEllipse(12, 8, 10, 3).fillEllipse(46, 7, 12, 3);
+  });
+  make(scene, 'lever_forest_handle', 18, 66, (g) => {
+    g.fillStyle(0x3b2412, 1).fillRect(5, 12, 8, 54);
+    g.fillStyle(0x8b5e34, 1).fillRect(6, 12, 5, 54);
+    g.fillStyle(0xb07a4a, 1).fillRect(7, 14, 2, 50);
+    g.fillStyle(0x3b2412, 1).fillRoundedRect(0, 0, 18, 18, 5);
+    g.fillStyle(0xc0392b, 1).fillRoundedRect(2, 2, 14, 14, 4);
+    g.fillStyle(0xff8a65, 1).fillRect(4, 4, 5, 3);
+  });
+  // Pressure plate: mossy stone slab with a carved rune
+  make(scene, 'pressure_plate', 96, 26, (g) => {
+    g.fillStyle(0x2b2838, 1).fillRect(0, 8, 96, 18);
+    g.fillStyle(0x6f6b7d, 1).fillRect(3, 10, 90, 13);
+    g.fillStyle(0x9a95ab, 1).fillRect(3, 10, 90, 4);
+    g.fillStyle(0x3d3a4a, 1).fillRect(40, 15, 16, 3).fillRect(46, 12, 4, 9);
+    g.fillStyle(0x5f9e3a, 1).fillEllipse(10, 9, 22, 7).fillEllipse(84, 9, 20, 6);
+    g.fillStyle(0x8fd16a, 1).fillEllipse(9, 7, 10, 3).fillEllipse(86, 7, 8, 2);
+  });
   // Gate (tiled vertically)
   make(scene, 'gate', 36, 64, (g) => {
     g.fillStyle(0x5c3b1e, 1).fillRect(0, 0, 36, 64);

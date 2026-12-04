@@ -6,13 +6,24 @@ import { DEPTH } from '../config/gameConfig';
 export class Crate extends Phaser.Physics.Arcade.Image {
   declare body: Phaser.Physics.Arcade.Body;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, size = 80) {
-    super(scene, x + size / 2, y + size / 2, 'crate');
+  /** `skin`: illustrated block (e.g. a mossy stone) drawn at `size` px high, keeping its proportions. */
+  constructor(scene: Phaser.Scene, x: number, y: number, size = 80, skin?: string) {
+    super(scene, x + size / 2, y + size / 2, skin ?? 'crate');
     highlight(scene, this, HIGHLIGHT.action, 3);
     scene.add.existing(this);
     scene.physics.add.existing(this);
-    this.setDisplaySize(size, size);
-    this.body.setSize(80, 80);
+    if (skin) {
+      const s = size / this.height;
+      this.setScale(s);
+      // hitbox: the block without its soft outline, standing on its bottom
+      const bw = this.width * 0.9;
+      const bh = this.height * 0.94;
+      this.body.setSize(bw, bh);
+      this.body.setOffset((this.width - bw) / 2, this.height - bh);
+    } else {
+      this.setDisplaySize(size, size);
+      this.body.setSize(80, 80);
+    }
     this.body.setGravityY(1800);
     this.body.setMaxVelocity(400, 900);
     this.body.setDragX(2400);

@@ -136,9 +136,14 @@ function check(name, ok, info = '') {
   const log = () => G_(() => { const m = window.__game.scene.getScene('Game').level.movingPlatforms[0]; return { x: m.x, top: m.body.top }; });
   let lg = await log();
   await teleport(lg.x, lg.top - 20); await wait(500);
-  const d1 = await dog(); const l1 = await log();
-  await wait(700);
-  const d2 = await dog(); const l2 = await log();
+  // sample while the log is moving (it pauses at both ends)
+  let d1, l1, d2, l2;
+  for (let i = 0; i < 4; i++) {
+    d1 = await dog(); l1 = await log();
+    await wait(700);
+    d2 = await dog(); l2 = await log();
+    if (Math.abs(l2.x - l1.x) > 8) break;
+  }
   check('Harley rides a drifting log', d2.ground && Math.abs((d2.x - d1.x) - (l2.x - l1.x)) < 25 && Math.abs(l2.x - l1.x) > 8,
     `dog dx=${(d2.x - d1.x).toFixed(0)} log dx=${(l2.x - l1.x).toFixed(0)}`);
 
@@ -160,6 +165,25 @@ function check(name, ok, info = '') {
   });
   check('end screen shown with Niveau suivant', endTexts.some((t) => t.includes('Niveau suivant')) && endTexts.includes('Rejouer'));
   await page.screenshot({ path: process.env.SHOT || '/tmp/forest-end.png' });
+  const unlocked = await G_(() => JSON.parse(localStorage.getItem('gh_progress_v1') || '{}').unlocked || []);
+  check('level 2 unlocked', unlocked.includes('forest2'), unlocked.join(','));
+  await G_(() => {
+    const flat = (l) => l.flatMap((o) => (o.list ? [o, ...flat(o.list)] : [o]));
+    const btn = flat(window.__game.scene.getScene('UI').children.list).find((o) => o.list && o.list.some((t) => t.type === 'Text' && t.text.includes('Niveau suivant')));
+    btn.emit('pointerdown');
+  });
+  await page.waitForFunction(() => window.__game.scene.getScene('Game')?.level?.def.id === 'forest2' && window.__game.scene.getScene('Game').chars, null, { timeout: 15000 }).catch(() => {});
+  const next2 = await G_(() => { const sc = window.__game.scene.getScene('Game'); return { id: sc.level.def.id, chars: sc.chars.characters.map((c) => c.id) }; });
+  check('Niveau suivant starts level 2 with both characters', next2.id === "forest2" && next2.chars.length === 2, JSON.stringify(next2));
+  // title screen: JOUER now continues at level 2, level buttons shown
+  await page.goto(BASE);
+  await page.waitForFunction(() => window.__game && window.__game.scene.isActive('Title'), null, { timeout: 20000 });
+  await page.waitForTimeout(1800);
+  const lvl = await G_(() => window.__game.scene.getScene('Title').children.list.filter((o) => o.getData && o.getData('level')).map((o) => o.getData('level')));
+  check('title shows the level buttons', lvl.join(',') === 'forest1,forest2', lvl.join(','));
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__game.scene.getScene('Game')?.chars, null, { timeout: 20000 });
+  check('JOUER continues at the last unlocked level', (await G_(() => window.__game.scene.getScene('Game').level.def.id)) === 'forest2');
 
   check('no errors in the console', errors.length === 0, errors.slice(0, 5).join(' | '));
   const failed = results.filter((r) => !r.ok);

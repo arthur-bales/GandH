@@ -46,6 +46,18 @@ export interface DecorDef {
   sink?: number;
   /** Slow sway (leaves, vines). */
   sway?: boolean;
+  /** Additive blending (light rays, glows). */
+  blend?: 'add';
+}
+
+/** When a contextual hint stops showing for good. */
+export interface HintDone {
+  /** After the first character switch. */
+  switched?: boolean;
+  /** Once this gate / moving platform has been opened / started (at least once). */
+  opened?: string;
+  /** Once a character (or both) went further right than x (and above maxY, if given). */
+  passed?: { who: 'human' | 'dog' | 'both' | 'any'; x: number; maxY?: number };
 }
 
 /** Non-playable character shown in the level (e.g. Georges waiting at the end). */
@@ -58,9 +70,25 @@ export interface NpcDef {
 
 export type LevelObjectDef =
   | { type: 'biscuit'; x: number; y: number; hidden?: boolean }
-  | { type: 'crate'; x: number; y: number; size?: number }
-  | { type: 'lever'; x: number; y: number; targets: string[]; id?: string }
-  | { type: 'gate'; id: string; x: number; y: number; width: number; height: number; skin?: string }
+  /** Heavy block only Georges can push. `skin`: theme prop drawn instead of the wooden crate. */
+  | { type: 'crate'; x: number; y: number; size?: number; skin?: string }
+  /**
+   * Stone slab that keeps its target gates open while something heavy stands on
+   * it (Georges or a pushed block; Harley is too light). Gates close again when
+   * it is released, unless something else opened them for good.
+   */
+  | { type: 'pressurePlate'; x: number; y: number; targets: string[] }
+  /**
+   * Short contextual tutorial bubble (no board). Shown when the active character
+   * is within `range` px horizontally (and is `for`, if given); hidden for good
+   * once `done` is met. `{switch}`, `{interact}`, `{bark}`, `{sniff}` are replaced
+   * by the right key / button name (keyboard or touch).
+   */
+  | { type: 'hint'; x: number; y: number; text: string; for?: 'human' | 'dog'; range?: number; done?: HintDone; /** Only shown once this is met. */ after?: HintDone }
+  /** `skin`: 'forest' for the wooden lever (default: provisional metal one). */
+  | { type: 'lever'; x: number; y: number; targets: string[]; id?: string; skin?: string }
+  /** `tile`: the skin is repeated vertically at the gate's width (stacked stone blocks) instead of stretched. */
+  | { type: 'gate'; id: string; x: number; y: number; width: number; height: number; skin?: string; tile?: boolean }
   /**
    * The opening of a tunnel (only characters with the `squeeze` ability fit).
    * The surrounding walls are regular platforms / gates; this object draws the
@@ -132,6 +160,11 @@ export interface LevelDefinition {
     /** Full-screen end picture (texture key) shown instead of the plain panel. */
     outroImage?: string;
   };
+  /**
+   * Vehicle waiting at the exit (bottom-centre position). Reaching the goal plays
+   * the departure: the characters get in and it drives away.
+   */
+  exitVehicle?: { key: string; x: number; y: number; scale: number; flipX?: boolean };
   /** Level started by the end screen's "Niveau suivant" button (none yet: the button stays disabled). */
   next?: string;
   platforms: PlatformDef[];

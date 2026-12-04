@@ -31,6 +31,7 @@ export const forest1: LevelDefinition = {
   theme: THEMES.forest,
   startCharacter: 'dog',
   playable: ['dog'],
+  next: 'forest2',
   spawns: { human: { x: 7420, y: G }, dog: { x: 200, y: G } },
   npcs: [{ character: 'human', x: 7440, y: G, facing: -1 }],
   story: {

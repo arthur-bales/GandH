@@ -53,7 +53,8 @@ export class TouchControls {
     this.add('sniff', W - 260, H - 235, 52, '👃', 0xb7e4c7, true, true, 'btn_sniff');
     this.add('bark', W - 130, H - 280, 52, '🔊', 0xffadad, true, true, 'btn_bark');
     this.add('pause', W - 85, 48, 34, 'II', 0xffffff, false, false, 'btn_pause');
-    this.buildSwitchButton(W - 235, 52);
+    this.buildSwitchButton(W - 290, 52);
+    this.listenTaps();
   }
 
   /** Big pill "CHANGER → <name>" with a portrait of the character you will switch to. */
@@ -163,6 +164,16 @@ export class TouchControls {
   setTouch(isTouch: boolean): void {
     this.isTouch = isTouch;
     for (const b of this.buttons) if (b.touchOnly && !b.dogOnly) b.gfx.setVisible(isTouch);
+  }
+
+  /** Registers taps as they happen (not only the held state polled each frame). */
+  private listenTaps(): void {
+    const onDown = (p: Phaser.Input.Pointer) => {
+      if (!this.enabled) return;
+      for (const b of this.buttons) if (b.id !== 'pause' && b.gfx.visible && this.hit(b, p.x, p.y)) VirtualInput.taps.add(b.id);
+    };
+    this.scene.input.on('pointerdown', onDown);
+    this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scene.input.off('pointerdown', onDown));
   }
 
   private hit(b: Button, px: number, py: number): boolean {
