@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { HIGHLIGHT, highlight, unhighlight } from '../utils/highlight';
 import { DEPTH } from '../config/gameConfig';
 import type { Character } from '../characters/Character';
 import type { Activatable, Interactable } from './types';
@@ -21,6 +22,7 @@ export class BarkTarget implements Interactable {
     private skin?: string,
   ) {
     this.bell = scene.add.image(x, y + 4, skin ?? 'bell').setOrigin(0.5, 1).setDepth(DEPTH.objects);
+    highlight(scene, this.bell, HIGHLIGHT.magic, 5);
     if (skin) {
       // rune stone: its runes pulse softly, waiting for a bark
       this.bell.setScale(0.85).setTint(0xb8c4d8);
@@ -59,6 +61,7 @@ export class BarkTarget implements Interactable {
     }
     if (!this.triggered) {
       this.triggered = true;
+      unhighlight(this.bell); // done: no longer calls for attention
       this.targets.forEach((t) => t.setActivated(true));
     }
     return true;

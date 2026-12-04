@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { HIGHLIGHT, highlight } from '../utils/highlight';
 import { DEPTH } from '../config/gameConfig';
 import type { Character } from '../characters/Character';
 import type { Activatable, Interactable } from './types';
@@ -12,6 +13,7 @@ export class Lever implements Interactable {
 
   constructor(private scene: Phaser.Scene, x: number, y: number, private targets: Activatable[]) {
     this.handle = scene.add.image(x, y - 10, 'lever_handle').setOrigin(0.5, 1).setAngle(-35).setDepth(DEPTH.objects);
+    highlight(scene, this.handle, HIGHLIGHT.action, 4);
     scene.add.image(x, y, 'lever_base').setOrigin(0.5, 1).setDepth(DEPTH.objects);
     this.area = new Phaser.Geom.Rectangle(x - 70, y - 140, 140, 150);
     this.promptPosition = new Phaser.Math.Vector2(x, y - 90);

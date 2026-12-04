@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
+import { FONT } from '../config/gameConfig';
 import { CHARACTER_ORDER, CHARACTERS } from '../config/characters';
 import { ANIMATION_SETTINGS, SPRITE_MANIFESTS, animKey, textureKey, type AnimName } from '../config/animations';
 import { registerCharacterAnimations } from '../characters/animationRegistry';
 
-const FONT = 'system-ui, sans-serif';
 
 /**
  * Test bench: plays every animation of every character side by side (V in game,

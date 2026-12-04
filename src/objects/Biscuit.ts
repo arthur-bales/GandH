@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { DEPTH } from '../config/gameConfig';
+import { HIGHLIGHT, highlight } from '../utils/highlight';
+import { DEPTH, FONT } from '../config/gameConfig';
 
 /**
  * Collectible biscuit. `hidden` biscuits are invisible and cannot be collected
@@ -19,6 +20,7 @@ export class Biscuit extends Phaser.Physics.Arcade.Image {
     this.body.setAllowGravity(false);
     this.body.setCircle(16, 4, 4);
     this.setDepth(DEPTH.collectibles);
+    highlight(scene, this, HIGHLIGHT.collectible, 4);
     if (hidden) {
       this.setAlpha(0);
       this.body.enable = false;
@@ -88,7 +90,7 @@ export class Biscuit extends Phaser.Physics.Arcade.Image {
     p.setDepth(DEPTH.effects).explode(10);
     s.time.delayedCall(700, () => p.destroy());
     const t = s.add
-      .text(this.x, this.y - 20, '+1', { fontFamily: 'system-ui, sans-serif', fontSize: '22px', fontStyle: 'bold', color: '#fff3b0', stroke: '#7a4a1f', strokeThickness: 5 })
+      .text(this.x, this.y - 20, '+1', { fontFamily: FONT, fontSize: '34px', fontStyle: 'bold', color: '#fff3b0', stroke: '#7a4a1f', strokeThickness: 7 })
       .setOrigin(0.5)
       .setDepth(DEPTH.effects);
     s.tweens.add({ targets: t, y: t.y - 40, alpha: 0, duration: 700, onComplete: () => t.destroy() });

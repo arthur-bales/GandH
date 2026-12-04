@@ -260,7 +260,9 @@ export class LevelLoader {
       .setFlipX(!!d.flipX)
       .setDepth(depth)
       .setAlpha(d.alpha ?? 1);
-    if (d.tint !== undefined) img.setTint(d.tint);
+    // decor is dimmed (more for the back layer) so it never competes with interactive objects
+    const dim = d.layer === 'back' ? 0x8e8aa6 : d.layer === 'front' ? 0xc4c2d0 : 0xb8b6c8;
+    img.setTint(d.tint ?? dim);
     if (d.sway) {
       scene.tweens.add({ targets: img, angle: { from: -2, to: 2 }, duration: 1800 + ((d.x * 7) % 900), yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     }
@@ -304,7 +306,8 @@ export class LevelLoader {
    * with some margin, sliding slowly (parallax) as the camera crosses the level.
    */
   private static buildBackdrop(scene: Phaser.Scene, def: LevelDefinition, key: string, level: BuiltLevel): void {
-    const img = scene.add.image(0, 0, key).setOrigin(0, 0).setScrollFactor(0).setDepth(DEPTH.background);
+    // darkened so the playable layer (terrain, objects, characters) stands out
+    const img = scene.add.image(0, 0, key).setOrigin(0, 0).setScrollFactor(0).setDepth(DEPTH.background).setTint(0x6c6884);
     const fit = () => {
       const { width: W, height: H } = scene.scale;
       img.setScale(Math.max((W * 1.35) / img.width, (H * 1.12) / img.height));

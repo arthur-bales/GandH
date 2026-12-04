@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { FONT } from '../config/gameConfig';
 import { VirtualInput } from '../input/VirtualInput';
 import { CHARACTERS, type CharacterId } from '../config/characters';
 import { SPRITE_MANIFESTS, textureKey } from '../config/animations';
@@ -61,13 +62,13 @@ export class TouchControls {
     const h = 68;
     const bg = this.scene.add.graphics();
     const small = this.scene.add
-      .text(-52, -17, this.isTouch ? 'CHANGER DE PERSO' : 'TAB · CHANGER', { fontFamily: 'system-ui, sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#2b2340' })
+      .text(-52, -17, this.isTouch ? 'CHANGER DE PERSO' : 'TAB · CHANGER', { fontFamily: FONT, fontSize: '12px', fontStyle: 'bold', color: '#2b2340' })
       .setOrigin(0, 0.5)
       .setAlpha(0.75);
     this.switchName = this.scene.add
-      .text(-52, 9, '', { fontFamily: 'system-ui, sans-serif', fontSize: '26px', fontStyle: 'bold', color: '#2b2340' })
+      .text(-52, 9, '', { fontFamily: FONT, fontSize: '26px', fontStyle: 'bold', color: '#2b2340' })
       .setOrigin(0, 0.5);
-    const arrows = this.scene.add.text(w / 2 - 22, 0, '⇄', { fontFamily: 'system-ui, sans-serif', fontSize: '30px', fontStyle: 'bold', color: '#2b2340' }).setOrigin(0.5);
+    const arrows = this.scene.add.text(w / 2 - 22, 0, '⇄', { fontFamily: FONT, fontSize: '30px', fontStyle: 'bold', color: '#2b2340' }).setOrigin(0.5);
     const gfx = this.scene.add.container(x, y, [bg, small, this.switchName, arrows]).setDepth(100);
     this.switchBtn = { id: 'switchCharacter', x, y, r: h / 2, w, h, gfx, bg, color: 0xffffff, touchOnly: false, held: false };
     this.buttons.push(this.switchBtn);
@@ -93,7 +94,7 @@ export class TouchControls {
 
   private add(id: ButtonId, x: number, y: number, r: number, label: string, color: number, touchOnly: boolean, dogOnly = false, skin?: string, skinDogMode = false): void {
     const bg = this.scene.add.graphics();
-    const txt = this.scene.add.text(0, 0, label, { fontFamily: 'system-ui, sans-serif', fontSize: `${Math.round(r * 0.75)}px`, fontStyle: 'bold', color: '#2b2340' }).setOrigin(0.5);
+    const txt = this.scene.add.text(0, 0, label, { fontFamily: FONT, fontSize: `${Math.round(r * 0.75)}px`, fontStyle: 'bold', color: '#2b2340' }).setOrigin(0.5);
     const gfx = this.scene.add.container(x, y, [bg, txt]).setDepth(100);
     const b: Button = { id, x, y, r, gfx, bg, label: txt, color, touchOnly, dogOnly, held: false, skinDogMode };
     if (skin && this.scene.textures.exists(skin)) {

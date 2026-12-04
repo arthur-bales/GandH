@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { HIGHLIGHT, highlight, unhighlight } from '../utils/highlight';
 import { DEPTH } from '../config/gameConfig';
 import type { Character } from '../characters/Character';
 import type { Interactable } from './types';
@@ -17,6 +18,7 @@ export class DigSpot implements Interactable {
     private onReward: (x: number, y: number) => void,
   ) {
     this.mound = scene.add.image(x, y + 4, 'dig_spot').setOrigin(0.5, 1).setDepth(DEPTH.objects);
+    highlight(scene, this.mound, HIGHLIGHT.action, 5);
     this.area = new Phaser.Geom.Rectangle(x - 80, y - 90, 160, 100);
     this.promptPosition = new Phaser.Math.Vector2(x, y - 70);
   }
@@ -55,7 +57,10 @@ export class DigSpot implements Interactable {
       scaleY: 0.2,
       alpha: 0,
       duration: 250,
-      onComplete: () => this.mound.setTexture('dug_hole').setScale(1).setAlpha(1).setOrigin(0.5, 0.7),
+      onComplete: () => {
+        unhighlight(this.mound);
+        this.mound.setTexture('dug_hole').setScale(1).setAlpha(1).setOrigin(0.5, 0.7);
+      },
     });
     this.onReward(this.x, this.y - 30);
   }

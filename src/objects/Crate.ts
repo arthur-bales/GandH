@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { HIGHLIGHT, highlight } from '../utils/highlight';
 import { DEPTH } from '../config/gameConfig';
 
 /** Heavy crate: solid for everyone, can only be pushed by characters with `pushCrates`. */
@@ -7,6 +8,7 @@ export class Crate extends Phaser.Physics.Arcade.Image {
 
   constructor(scene: Phaser.Scene, x: number, y: number, size = 80) {
     super(scene, x + size / 2, y + size / 2, 'crate');
+    highlight(scene, this, HIGHLIGHT.action, 3);
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setDisplaySize(size, size);

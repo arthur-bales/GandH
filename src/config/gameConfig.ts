@@ -1,4 +1,6 @@
 /** Global, level-independent settings. */
+/** Pixel / retro font used by every text of the game (loaded in main.ts before the game starts). */
+export const FONT = '"Pixelify Sans", monospace';
 /** Fixed logical height; the width adapts to the screen ratio (no black bars). */
 export const GAME_HEIGHT = 720;
 export const GAME_WIDTH_DEFAULT = 1280;

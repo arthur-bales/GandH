@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
+import { FONT } from '../config/gameConfig';
 import { PixelButton } from '../ui/PixelButton';
 
-const FONT = 'system-ui, -apple-system, Segoe UI, sans-serif';
 
 /** Title screen: illustrated backdrop, bouncing logo, pixel-art "Jouer" button. */
 export class TitleScene extends Phaser.Scene {

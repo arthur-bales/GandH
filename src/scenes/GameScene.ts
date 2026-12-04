@@ -16,6 +16,7 @@ import type { Crate } from '../objects/Crate';
 import { CHARACTER_ORDER, CHARACTERS, type CharacterId } from '../config/characters';
 import { SPRITE_MANIFESTS, animKey, textureKey } from '../config/animations';
 import { DEPTH } from '../config/gameConfig';
+import { updateHighlights } from '../utils/highlight';
 import { registerCharacterAnimations } from '../characters/animationRegistry';
 
 const MAX_DT = 1 / 30;
@@ -186,6 +187,7 @@ export class GameScene extends Phaser.Scene {
     const cam = this.cameras.main;
     for (const p of this.level.parallax) p.obj.tilePositionX = cam.scrollX * p.factor;
     for (const f of this.level.onCamera) f(cam);
+    updateHighlights(this);
     for (const s of this.level.signs) s.update(active.x, active.y);
 
     this.checkFalls();

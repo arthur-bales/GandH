@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { DEPTH } from '../config/gameConfig';
+import { DEPTH, FONT } from '../config/gameConfig';
 import { bus, EV } from '../core/events';
 import type { Character } from '../characters/Character';
 import type { InputFrame } from '../input/InputManager';
@@ -29,7 +29,7 @@ export class InteractionSystem {
     private collectibles: CollectibleSystem,
   ) {
     this.bubbleBg = scene.add.graphics();
-    this.bubbleText = scene.add.text(0, 0, '', { fontFamily: 'system-ui, sans-serif', fontSize: '15px', fontStyle: 'bold', color: '#2b2340' }).setOrigin(0.5);
+    this.bubbleText = scene.add.text(0, 0, '', { fontFamily: FONT, fontSize: '24px', fontStyle: 'bold', color: '#2b2340' }).setOrigin(0.5);
     this.bubble = scene.add.container(0, 0, [this.bubbleBg, this.bubbleText]).setDepth(DEPTH.prompts).setVisible(false);
   }
 
@@ -95,9 +95,12 @@ export class InteractionSystem {
     if (text !== this.lastPrompt) {
       this.lastPrompt = text;
       this.bubbleText.setText(text);
-      const w = this.bubbleText.width + 22;
-      const h = this.bubbleText.height + 12;
-      this.bubbleBg.clear().fillStyle(0xffffff, 0.95).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2).lineStyle(2, 0x2b2340, 0.9).strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+      const w = this.bubbleText.width + 32;
+      const h = this.bubbleText.height + 16;
+      // pixel-style box: square corners, thick dark border, golden inner line
+      this.bubbleBg.clear().fillStyle(0x2b2340, 1).fillRect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8);
+      this.bubbleBg.fillStyle(0xfff3c4, 1).fillRect(-w / 2, -h / 2, w, h);
+      this.bubbleBg.lineStyle(2, 0xffb347, 1).strokeRect(-w / 2 + 4, -h / 2 + 4, w - 8, h - 8);
     }
     this.bubble.setVisible(true).setPosition(pos.x, pos.y);
   }
@@ -112,7 +115,7 @@ export class InteractionSystem {
       const ring = this.scene.add.image(mx, my, 'ring').setScale(0.1).setAlpha(0.9).setDepth(DEPTH.effects);
       this.scene.tweens.add({ targets: ring, scale: 1.4, alpha: 0, duration: 450, onComplete: () => ring.destroy() });
       const t = this.scene.add
-        .text(mx + c.facing * 20, my - 20, 'WOUF !', { fontFamily: 'system-ui, sans-serif', fontSize: '22px', fontStyle: 'bold', color: '#ffffff', stroke: '#2b2340', strokeThickness: 5 })
+        .text(mx + c.facing * 20, my - 20, 'WOUF !', { fontFamily: FONT, fontSize: '34px', fontStyle: 'bold', color: '#ffffff', stroke: '#2b2340', strokeThickness: 7 })
         .setOrigin(0.5)
         .setDepth(DEPTH.effects);
       this.scene.tweens.add({ targets: t, y: t.y - 30, alpha: 0, duration: 800, onComplete: () => t.destroy() });

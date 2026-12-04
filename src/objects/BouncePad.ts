@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { HIGHLIGHT, highlight } from '../utils/highlight';
 import { DEPTH } from '../config/gameConfig';
 import type { Character } from '../characters/Character';
 
@@ -24,6 +25,7 @@ export class BouncePad {
     if (skin) {
       this.img = scene.add.image(x, y + 4, skin).setOrigin(0.5, 1).setScale(scale).setDepth(DEPTH.objects);
       this.baseScale = scale;
+      highlight(scene, this.img, HIGHLIGHT.bounce, 4);
       capTop = y + 4 - this.img.displayHeight * (1 - surface) + 6;
     } else {
       scene.add.ellipse(x, capTop + 8, 90, 26, 0xc77dff).setDepth(DEPTH.objects);

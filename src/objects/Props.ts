@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { DEPTH } from '../config/gameConfig';
+import { HIGHLIGHT, highlight } from '../utils/highlight';
+import { DEPTH, FONT } from '../config/gameConfig';
 
 /** Damaging zone (thorns…). */
 export class Hazard {
@@ -13,6 +14,7 @@ export class Hazard {
         const img = scene.add.image(px, y + h + 4, skin).setOrigin(0.5, 1).setDepth(DEPTH.objects);
         const sc = Math.min(1, (w / n + 16) / img.width) * 0.95;
         img.setScale(sc).setFlipX(i % 2 === 1);
+        highlight(scene, img, HIGHLIGHT.danger, 3.5);
         scene.tweens.add({ targets: img, scaleY: sc * 0.86, scaleX: sc * 1.06, duration: 420 + i * 70, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: i * 130 });
       }
     } else {
@@ -33,6 +35,7 @@ export class Checkpoint {
     if (skin) {
       // lantern: dim until reached, then lit with a soft halo
       this.flag = scene.add.image(x, y + 4, skin).setOrigin(0.5, 1).setDepth(DEPTH.objects - 1).setTint(0x6d6a80);
+      highlight(scene, this.flag, HIGHLIGHT.checkpoint, 3);
       this.glow = scene.add.image(x + 8, y - this.flag.height * 0.42, 'soft_glow').setTint(0xffd27a).setAlpha(0).setScale(1.1).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.objects);
     } else {
       this.flag = scene.add.image(x, y, 'checkpoint_off').setOrigin(0.15, 1).setDepth(DEPTH.objects - 1);
@@ -65,7 +68,7 @@ export class Goal {
     g.fillStyle(0xffd166, 0.18).fillRoundedRect(x, y, w, h, 16);
     g.lineStyle(3, 0xffd166, 0.6).strokeRoundedRect(x, y, w, h, 16);
     scene.add
-      .text(x + w / 2 - 30, y + 20, 'ARRIVÉE', { fontFamily: 'system-ui, sans-serif', fontSize: '20px', fontStyle: 'bold', color: '#ffffff', stroke: '#ef476f', strokeThickness: 5 })
+      .text(x + w / 2 - 30, y + 20, 'ARRIVÉE', { fontFamily: FONT, fontSize: '20px', fontStyle: 'bold', color: '#ffffff', stroke: '#ef476f', strokeThickness: 5 })
       .setOrigin(0.5, 0)
       .setDepth(DEPTH.objects);
   }
@@ -78,14 +81,19 @@ export class Sign {
   constructor(private scene: Phaser.Scene, readonly x: number, readonly y: number, text: string, skin?: string) {
     const board = scene.add.image(x, y + 4, skin ?? 'sign').setOrigin(0.5, 1).setDepth(DEPTH.objects - 1);
     if (skin) board.setScale(0.8);
-    const t = scene.add.text(0, 0, text, { fontFamily: 'system-ui, sans-serif', fontSize: '15px', color: '#2b2340', align: 'center', lineSpacing: 4 }).setOrigin(0.5);
+    highlight(scene, board, HIGHLIGHT.info, 2, false);
+    const t = scene.add.text(0, 0, text, { fontFamily: FONT, fontSize: '24px', color: '#2b2340', align: 'center', lineSpacing: 6 }).setOrigin(0.5);
     const bg = scene.add.graphics();
-    const w = t.width + 24;
-    const h = t.height + 16;
-    bg.fillStyle(0xffffff, 0.95).fillRoundedRect(-w / 2, -h / 2, w, h, 10);
-    bg.lineStyle(2, 0x2b2340, 0.8).strokeRoundedRect(-w / 2, -h / 2, w, h, 10);
+    const w = t.width + 40;
+    const h = t.height + 28;
+    // pixel-style parchment: square corners, thick dark border, golden inner line, small tail
+    bg.fillStyle(0x2b2340, 1).fillRect(-w / 2 - 5, -h / 2 - 5, w + 10, h + 10);
+    bg.fillStyle(0xfff3c4, 1).fillRect(-w / 2, -h / 2, w, h);
+    bg.lineStyle(2, 0xc9a227, 1).strokeRect(-w / 2 + 5, -h / 2 + 5, w - 10, h - 10);
+    bg.fillStyle(0x2b2340, 1).fillTriangle(-14, h / 2 + 4, 14, h / 2 + 4, 0, h / 2 + 22);
+    bg.fillStyle(0xfff3c4, 1).fillTriangle(-8, h / 2 - 1, 8, h / 2 - 1, 0, h / 2 + 12);
     const bx = Math.max(x, w / 2 + 12);
-    this.bubble = scene.add.container(bx, y - 165 - h / 2, [bg, t]).setDepth(DEPTH.prompts).setAlpha(0);
+    this.bubble = scene.add.container(bx, y - 190 - h / 2, [bg, t]).setDepth(DEPTH.prompts).setAlpha(0);
   }
   update(px: number, py: number): void {
     const near = Math.abs(px - this.x) < 160 && Math.abs(py - this.y) < 200;

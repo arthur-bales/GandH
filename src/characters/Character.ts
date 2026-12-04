@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { CHARACTERS, type Ability, type CharacterDefinition, type CharacterId } from '../config/characters';
 import { SPRITE_MANIFESTS, textureKey, type AnimName } from '../config/animations';
-import { DEPTH } from '../config/gameConfig';
+import { DEPTH, FONT } from '../config/gameConfig';
 import { AnimationController } from './AnimationController';
 import { registerCharacterAnimations } from './animationRegistry';
 import { bus, EV } from '../core/events';
@@ -73,7 +73,7 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
       this.body.setSize(def.body.width, def.body.height, false);
       this.label = scene.add
         .text(x, y, `${def.displayName.toUpperCase()}\n(spritesheets\nà venir)`, {
-          fontFamily: 'system-ui, sans-serif',
+          fontFamily: FONT,
           fontSize: '11px',
           color: '#1d4f8a',
           align: 'center',

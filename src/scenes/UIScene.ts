@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { FONT } from '../config/gameConfig';
 import { bus, EV } from '../core/events';
 import { CHARACTER_ORDER, CHARACTERS, type CharacterId } from '../config/characters';
 import { TouchControls } from '../ui/TouchControls';
@@ -12,7 +13,6 @@ interface LevelResult {
   lines?: string[];
 }
 
-const FONT = 'system-ui, -apple-system, Segoe UI, sans-serif';
 
 /** HUD, touch controls, pause / level-complete overlays. Runs above GameScene. */
 export class UIScene extends Phaser.Scene {
@@ -21,6 +21,9 @@ export class UIScene extends Phaser.Scene {
   private charText!: Phaser.GameObjects.Text;
   private charDot!: Phaser.GameObjects.Graphics;
   private toastText!: Phaser.GameObjects.Text;
+  private toastBox!: Phaser.GameObjects.Graphics;
+  private toastCard!: Phaser.GameObjects.Container;
+  private closeIntro?: () => void;
   private touch!: TouchControls;
   private overlay?: Phaser.GameObjects.Container;
   private paused = false;
@@ -69,10 +72,12 @@ export class UIScene extends Phaser.Scene {
       .setOrigin(0, 1)
       .setVisible(!this.isTouch);
 
+    // notifications ("Biscuit caché trouvé !", "Rien à renifler ici…"): big pixel text in a framed box
     this.toastText = this.add
-      .text(W / 2, 110, '', { fontFamily: FONT, fontSize: '22px', fontStyle: 'bold', color: '#ffffff', stroke: '#2b2340', strokeThickness: 6 })
-      .setOrigin(0.5)
-      .setAlpha(0);
+      .text(0, 0, '', { fontFamily: FONT, fontSize: '34px', fontStyle: 'bold', color: '#ffe066', stroke: '#2b2340', strokeThickness: 6, align: 'center' })
+      .setOrigin(0.5);
+    this.toastBox = this.add.graphics();
+    this.toastCard = this.add.container(W / 2, 150, [this.toastBox, this.toastText]).setAlpha(0).setDepth(160);
 
     this.touch = new TouchControls(this, this.isTouch);
     this.touch.onPause = () => this.togglePause();
@@ -129,12 +134,12 @@ export class UIScene extends Phaser.Scene {
   /** Story card at the top of the screen; fades by itself (or on any key / tap). */
   private showIntro(lines: string[]): void {
     const W = this.scale.width;
-    const t = this.add.text(0, 0, lines.join('\n'), { fontFamily: FONT, fontSize: '22px', color: '#fff7e0', align: 'center', lineSpacing: 8, stroke: '#2b2340', strokeThickness: 3 }).setOrigin(0.5);
+    const t = this.add.text(0, 0, lines.join('\n'), { fontFamily: FONT, fontSize: '30px', color: '#fff7e0', align: 'center', lineSpacing: 8, stroke: '#2b2340', strokeThickness: 3 }).setOrigin(0.5);
     const w = Math.min(W - 40, t.width + 60);
     const h = t.height + 40;
     const bg = this.add.graphics();
-    bg.fillStyle(0x2b2340, 0.82).fillRoundedRect(-w / 2, -h / 2, w, h, 20);
-    bg.lineStyle(3, 0xffd166, 0.9).strokeRoundedRect(-w / 2, -h / 2, w, h, 20);
+    bg.fillStyle(0x1a1428, 0.92).fillRect(-w / 2, -h / 2, w, h);
+    bg.lineStyle(4, 0xffd166, 1).strokeRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6);
     const card = this.add.container(W / 2, 130 + h / 2, [bg, t]).setAlpha(0).setDepth(150);
     this.tweens.add({ targets: card, alpha: 1, y: card.y + 10, duration: 500, ease: 'Cubic.easeOut' });
     let closed = false;
@@ -143,6 +148,7 @@ export class UIScene extends Phaser.Scene {
       closed = true;
       this.tweens.add({ targets: card, alpha: 0, duration: 600, onComplete: () => card.destroy() });
     };
+    this.closeIntro = close;
     this.time.delayedCall(5500, close);
     this.time.delayedCall(900, () => {
       this.input.keyboard?.once('keydown', close);
@@ -160,7 +166,7 @@ export class UIScene extends Phaser.Scene {
       const def = CHARACTERS[id];
       const dot = this.add.graphics();
       dot.fillStyle(def.uiColor, 1).fillCircle(34, y, 8);
-      const name = this.add.text(48, y, def.displayName, { fontFamily: FONT, fontSize: '15px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0, 0.5);
+      const name = this.add.text(48, y, def.displayName, { fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0, 0.5);
       this.hearts.set(id, { g: this.add.graphics(), name, dot, y });
     });
   }
@@ -194,9 +200,16 @@ export class UIScene extends Phaser.Scene {
   }
 
   private toast(text: string): void {
-    this.tweens.killTweensOf(this.toastText);
-    this.toastText.setText(text).setAlpha(1).setY(110);
-    this.tweens.add({ targets: this.toastText, alpha: 0, y: 95, delay: 1400, duration: 500 });
+    this.closeIntro?.(); // a notification replaces the story card
+    this.tweens.killTweensOf(this.toastCard);
+    this.toastText.setText(text);
+    const w = this.toastText.width + 56;
+    const h = this.toastText.height + 26;
+    this.toastBox.clear().fillStyle(0x1a1428, 0.92).fillRect(-w / 2, -h / 2, w, h);
+    this.toastBox.lineStyle(4, 0xffd166, 1).strokeRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6);
+    this.toastCard.setAlpha(1).setY(150).setScale(0.6);
+    this.tweens.add({ targets: this.toastCard, scale: 1, duration: 260, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: this.toastCard, alpha: 0, y: 135, delay: 2000, duration: 500 });
   }
 
   update(): void {
@@ -211,7 +224,10 @@ export class UIScene extends Phaser.Scene {
     const box = this.add.graphics();
     const bh = 180 + lines.length * 34 + buttons.length * 70;
     const bw = Math.min(W - 40, 560);
-    box.fillStyle(0xffffff, 1).fillRoundedRect(W / 2 - bw / 2, H / 2 - bh / 2, bw, bh, 24);
+    // pixel-style frame: square corners, thick dark border, golden inner line
+    box.fillStyle(0x1a1428, 1).fillRect(W / 2 - bw / 2 - 6, H / 2 - bh / 2 - 6, bw + 12, bh + 12);
+    box.fillStyle(0xfff3c4, 1).fillRect(W / 2 - bw / 2, H / 2 - bh / 2, bw, bh);
+    box.lineStyle(3, 0xc9a227, 1).strokeRect(W / 2 - bw / 2 + 6, H / 2 - bh / 2 + 6, bw - 12, bh - 12);
     c.add([dim, box]);
     let y = H / 2 - bh / 2 + 50;
     c.add(this.add.text(W / 2, y, title, { fontFamily: FONT, fontSize: '36px', fontStyle: 'bold', color: '#2b2340' }).setOrigin(0.5));
@@ -223,7 +239,7 @@ export class UIScene extends Phaser.Scene {
     y += 20;
     for (const b of buttons) {
       const btn = this.add.container(W / 2, y + 22);
-      const g = this.add.graphics().fillStyle(0xffd166, 1).fillRoundedRect(-150, -26, 300, 52, 26);
+      const g = this.add.graphics().fillStyle(0x1a1428, 1).fillRect(-154, -30, 308, 60).fillStyle(0xffd166, 1).fillRect(-150, -26, 300, 52).fillStyle(0xffe9a8, 1).fillRect(-150, -26, 300, 8);
       const t = this.add.text(0, 0, b.label, { fontFamily: FONT, fontSize: '22px', fontStyle: 'bold', color: '#2b2340' }).setOrigin(0.5);
       btn.add([g, t]).setSize(300, 52).setInteractive({ useHandCursor: true });
       btn.on('pointerdown', b.action);

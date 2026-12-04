@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { HIGHLIGHT, highlight } from '../utils/highlight';
 import { DEPTH } from '../config/gameConfig';
 import type { Activatable } from './types';
 
@@ -41,6 +42,7 @@ export class MovingPlatform extends Phaser.Physics.Arcade.Image implements Activ
       const top = sprite.surface * this.height + 4 / s;
       this.body.setOffset((this.width - w / s) / 2, top);
       this.setOrigin(0.5, (top + h / s / 2) / this.height);
+      highlight(scene, this, HIGHLIGHT.platform, 3);
     } else {
       this.setDisplaySize(w, h);
       this.body.setSize(64, 28);

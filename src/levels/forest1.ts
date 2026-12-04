@@ -21,7 +21,7 @@ const back = (key: string, x: number, scale: number, y = G + 14, flipX = false, 
 const mid = (key: string, x: number, scale = 1, y = G + 8, flipX = false): DecorDef => ({ key, x, y, scale, layer: 'mid', flipX });
 const front = (key: string, x: number, scale = 1, y = G + 26, flipX = false): DecorDef => ({ key, x, y, scale, layer: 'front', flipX });
 const hang = (key: string, x: number, y: number, scale = 1): DecorDef => ({ key, x, y, scale, layer: 'back', anchor: 'top', sway: true });
-const FAR = 0xb9b4d6; // bluish tint for trees further away
+const FAR = 0x726e90; // bluish tint for trees further away
 
 export const forest1: LevelDefinition = {
   id: 'forest1',
@@ -62,8 +62,8 @@ export const forest1: LevelDefinition = {
 
   objects: [
     // A — first steps
-    { type: 'sign', x: 330, y: G, skin: 'sign_moss', text: 'Harley s’est perdu…\n←/→ : courir · Espace : sauter' },
-    { type: 'biscuit', x: 520, y: G - 50 },
+    { type: 'sign', x: 590, y: G, skin: 'sign_moss', text: 'Harley s’est perdu…\n←/→ : courir · Espace : sauter' },
+    { type: 'biscuit', x: 430, y: G - 50 },
     { type: 'biscuit', x: 640, y: G - 50 },
     { type: 'biscuit', x: 830, y: G - 130 },
     { type: 'biscuit', x: 1173, y: G - 240 },
