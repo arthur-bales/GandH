@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH_MAX, GAME_WIDTH_MIN } from './config/gameConfig';
 import { BootScene } from './scenes/BootScene';
+import { TitleScene } from './scenes/TitleScene';
 import { GameScene } from './scenes/GameScene';
 import { UIScene } from './scenes/UIScene';
 import { AnimViewerScene } from './scenes/AnimViewerScene';
@@ -29,8 +30,11 @@ const game = new Phaser.Game({
   },
   input: { activePointers: 5 },
   fps: { target: 60 },
-  scene: [BootScene, GameScene, UIScene, AnimViewerScene],
+  scene: [BootScene, TitleScene, GameScene, UIScene, AnimViewerScene],
 });
+
+// handy for tests / debugging from the browser console
+(window as unknown as { __game?: unknown }).__game = game;
 
 // Orientation change / window resize: adapt the logical width (scenes listen to the scale 'resize' event).
 let resizeTimer: number | undefined;

@@ -27,6 +27,11 @@ export class BootScene extends Phaser.Scene {
       this.scene.start('AnimViewer', { standalone: true });
       return;
     }
-    this.scene.start('Game', { levelId: params.get('level') ?? FIRST_LEVEL });
+    // ?play or ?level=… skips the title screen (handy for testing)
+    if (params.has('play') || params.has('level')) {
+      this.scene.start('Game', { levelId: params.get('level') ?? FIRST_LEVEL });
+      return;
+    }
+    this.scene.start('Title');
   }
 }

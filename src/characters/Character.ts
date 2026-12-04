@@ -30,7 +30,8 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
   private jumpVelocity = 0;
   private coyote = 0;
   private buffer = 0;
-  private airTime = 0;
+  /** Wall-clock time (ms) at which the character left the ground; -1 while grounded. */
+  private airStart = -1;
   private wasOnGround = false;
   private jumpCutDone = false;
   private airJumpsLeft = 0;
@@ -186,10 +187,12 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
     body.setGravityY(body.velocity.y > 0 ? this.gravity * m.fallGravityMultiplier : this.gravity);
 
     // --- landing / animation ------------------------------------------
-    if (!onGround) this.airTime += dt;
+    const now = this.scene.time.now;
+    if (!onGround && this.airStart < 0) this.airStart = now;
     if (onGround && !this.wasOnGround) {
-      if (this.airTime >= this.def.landingMinAirTime && !jumped) this.anim.playAction('landing');
-      this.airTime = 0;
+      const airSeconds = this.airStart >= 0 ? (now - this.airStart) / 1000 : 0;
+      if (airSeconds >= this.def.landingMinAirTime && !jumped) this.anim.playAction('landing');
+      this.airStart = -1;
     }
     this.wasOnGround = onGround && !jumped;
 
@@ -247,7 +250,7 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
 
   teleport(x: number, y: number): void {
     this.body.reset(x, y);
-    this.airTime = 0;
+    this.airStart = -1;
     this.wasOnGround = false;
   }
 

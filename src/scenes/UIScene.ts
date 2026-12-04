@@ -215,8 +215,17 @@ export class UIScene extends Phaser.Scene {
       { label: 'Reprendre', action: () => this.togglePause() },
       { label: 'Recommencer', action: () => this.restart() },
       { label: 'Voir les animations', action: () => this.openAnimViewer() },
+      { label: 'Menu principal', action: () => this.toTitle() },
       ...(document.fullscreenEnabled ? [{ label: 'Plein écran', action: () => this.toggleFullscreen() }] : []),
     ]);
+  }
+
+  private toTitle(): void {
+    this.touch.releaseAll();
+    this.closeOverlay();
+    this.paused = false;
+    this.scene.stop('Game');
+    this.scene.start('Title'); // also shuts this UI scene down
   }
 
   private toggleFullscreen(): void {

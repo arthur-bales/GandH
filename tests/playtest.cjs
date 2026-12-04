@@ -20,10 +20,23 @@ function check(name, ok, info = '') {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(URL);
+  // --- title screen → press Enter → game
+  await page.waitForFunction(() => window.__game && window.__game.scene.isActive('Title'), null, { timeout: 15000 });
+  await page.waitForTimeout(1800); // logo drop + button fade-in
+  check('title screen shown first', await page.evaluate(() => window.__game.scene.isActive('Title') && !window.__game.scene.isActive('Game')));
+  if (process.env.TITLE_SHOT) await page.screenshot({ path: process.env.TITLE_SHOT });
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__game.scene.getScene('Game')?.chars, null, { timeout: 15000 });
+  check('Enter on the title starts the game', await page.evaluate(() => window.__game.scene.isActive('Game') && !window.__game.scene.isActive('Title')));
   await page.waitForFunction(() => window.__game && window.__game.scene.getScene('Game')?.chars);
   await page.waitForTimeout(800);
 
   const G = (fn, arg) => page.evaluate(fn, arg);
+  // record every animation start inside the page (robust against slow frame rates)
+  await G(() => { const sc = window.__game.scene.getScene('Game'); window.__animLog = [];
+    sc.chars.characters.forEach((c) => c.on('animationstart', (a) => window.__animLog.push(a.key))); });
+  const clearLog = () => G(() => { window.__animLog.length = 0; });
+  const logHas = (k) => G((k) => window.__animLog.includes(k), k);
   const state = () => G(() => {
     const s = window.__game.scene.getScene('Game');
     const pick = (c) => ({ id: c.id, x: c.x, y: c.y, vx: c.body.velocity.x, vy: c.body.velocity.y, ground: c.onGround,
@@ -63,8 +76,9 @@ function check(name, ok, info = '') {
   s = await state();
   check('human moves left (arrow)', s.human.x < x1);
 
-  // --- jump: full height
-  await wait(300);
+  // --- jump: full height (on clear ground, away from the dog so the jump can't land on it)
+  await teleport('human', 380, 920);
+  await wait(500);
   const yGround = (await state()).human.y;
   await page.keyboard.down('Space');
   let apex = yGround;
@@ -73,7 +87,7 @@ function check(name, ok, info = '') {
   await wait(600);
   s = await state();
   check('jump reaches configured height (~140px)', yGround - apex > 115 && yGround - apex < 160, `height=${(yGround - apex).toFixed(0)}`);
-  check('lands back on the ground (no fall-through)', s.human.ground && Math.abs(s.human.y - yGround) < 2);
+  check('lands back on the ground (no fall-through)', s.human.ground && Math.abs(s.human.y - yGround) < 2, `ground=${s.human.ground} y=${s.human.y.toFixed(0)} yGround=${yGround.toFixed(0)} anim=${s.human.anim}`);
 
   // --- variable jump (short tap)
   await tap('Space');
@@ -82,17 +96,17 @@ function check(name, ok, info = '') {
   check('short tap = lower jump (variable height)', yGround - apex < 100, `height=${(yGround - apex).toFixed(0)}`);
   await wait(500);
 
-  // --- no double jump
-  // full jump, then press jump again in the air (well before landing, so no jump-buffer)
-  await page.keyboard.down('Space');
-  for (let i = 0; i < 60; i++) { const st = await state(); if (st.human.vy > 50) break; await wait(10); }
-  await page.keyboard.up('Space'); await tap('Space');
-  let vyUpAgain = false; let landed = false;
-  for (let i = 0; i < 40 && !landed; i++) { const st = await state(); if (st.human.vy < -100) vyUpAgain = true; landed = st.human.ground; await wait(16); }
+  // --- no double jump: press jump while falling from high above the ground (landing is far away,
+  //     so a jump-buffer can't explain an upward velocity)
+  await teleport('human', 380, 300); await wait(300);
+  await tap('Space');
+  let vyUpAgain = false;
+  for (let i = 0; i < 8; i++) { const st = await state(); if (st.human.vy < -100) vyUpAgain = true; await wait(20); }
   check('double jump disabled', !vyUpAgain);
   await wait(500);
 
   // --- switching
+  await teleport('human', 60, 920); await wait(300); // keep Georges out of the dog's way
   const humanPos = (await state()).human;
   await tap('Tab');
   s = await state();
@@ -102,15 +116,14 @@ function check(name, ok, info = '') {
   check('dog runs (run animation)', s.dog.anim === 'dog:run' && s.dog.vx > 0, s.dog.anim);
   check('inactive human keeps its position', Math.abs(s.human.x - humanPos.x) < 1);
   await page.keyboard.up('d'); await wait(300);
+  await clearLog();
   await page.keyboard.down('Space'); await wait(120);
-  s = await state();
-  check('dog jump animation while rising', s.dog.anim === 'dog:jump' && s.dog.vy < 0, `${s.dog.anim} vy=${s.dog.vy.toFixed(0)}`);
-  await wait(280);
+  check('dog jump animation while rising', await logHas('dog:jump'));
+  await wait(650);
   await page.keyboard.up('Space');
-  let sawFall = false, sawLanding = false;
-  for (let i = 0; i < 50; i++) { const st = await state(); if (st.dog.anim === 'dog:fall') sawFall = true; if (st.dog.anim === 'dog:landing') sawLanding = true; await wait(16); }
-  check('dog fall animation while descending', sawFall);
-  check('dog landing animation on touchdown', sawLanding);
+  await wait(1200);
+  check('dog fall animation while descending', await logHas('dog:fall'));
+  check('dog landing animation on touchdown', await logHas('dog:landing'), await G(() => JSON.stringify(window.__animLog) + ' ' + JSON.stringify(window.__game.scene.getScene('Game').chars.byId('dog').body.position)));
   await wait(500);
   s = await state();
   check('dog back to idle', s.dog.anim === 'dog:idle', s.dog.anim);

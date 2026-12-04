@@ -8,7 +8,7 @@ npm run dev          # http://localhost:5173  (accessible depuis le téléphone 
 npm run build        # build de production dans dist/
 ```
 
-URL utiles : `?anims` ouvre directement le banc de test des animations, `?level=test` choisit le niveau.
+URL utiles : `?anims` ouvre directement le banc de test des animations, `?play` (ou `?level=test`) saute l'écran d'accueil.
 
 ## Contrôles
 
@@ -19,7 +19,7 @@ URL utiles : `?anims` ouvre directement le banc de test des animations, `?level=
 | Changer de personnage | TAB | ⇄ |
 | Interagir (levier, creuser…) | E | ✋ |
 | Aboyer / Renifler (Harley) | B / R | 🔊 / 👃 |
-| Pause | P / Échap | II |
+| Pause (menu : reprendre, recommencer, menu principal…) | P / Échap | II |
 | Banc de test des animations | V | menu pause |
 | Debug des hitbox | F1 | — |
 
@@ -36,6 +36,8 @@ Les planches sources (fond vert) sont dans `art/source/<personnage>/<animation>.
    `src/config/generated/<perso>.sprites.json` (taille des cellules, nombre de frames, ancrage).
 
 `python3 tools/preview_sprites.py human out.png` génère une planche de contrôle.
+
+Écran d'accueil : `python3 tools/process_ui.py` (fond + logo détouré, sources dans `art/source/ui/`).
 
 | Personnage | Cellule | Animations (frames) |
 |---|---|---|
@@ -66,7 +68,7 @@ Pour ajouter un niveau : créer `src/levels/<nom>.ts` et l'enregistrer dans `src
 
 ## Validation
 
-`npm run dev` puis `npm run playtest` : pilote le vrai jeu dans Chromium au clavier et vérifie 55 points
+`npm run dev` puis `npm run playtest` : pilote le vrai jeu dans Chromium au clavier et vérifie 57 points
 (planches, animations, déplacements, saut, absence de double saut, switching, caméra, biscuits, caisse,
 levier, tunnel, creusement, aboiement, flair, plateforme mobile, chute/réapparition, arrivée).
 

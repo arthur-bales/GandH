@@ -41,6 +41,8 @@ export class GameScene extends Phaser.Scene {
     const def = LEVELS[this.levelId];
     if (!def) throw new Error(`Unknown level "${this.levelId}"`);
 
+    this.cameras.main.fadeIn(400, 43, 35, 64);
+
     // Per-body gravity is used (each character has its own), so world gravity is 0.
     this.physics.world.gravity.y = 0;
     this.physics.world.setBounds(0, 0, def.width, def.height + 400);
@@ -86,8 +88,6 @@ export class GameScene extends Phaser.Scene {
     bus.emit(EV.biscuitsChanged, this.collectibles.collected, total);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.input2.destroy());
 
-    // handy for testing from the browser console
-    (window as unknown as { __game?: unknown }).__game = this.game;
   }
 
   private setupColliders(chars: Character[]): void {

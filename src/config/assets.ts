@@ -24,6 +24,8 @@ export function buildAssetList(): AssetEntry[] {
       });
     }
   }
+  list.push({ type: 'image', key: 'title_bg', url: 'assets/backgrounds/title_bg.webp' });
+  list.push({ type: 'image', key: 'title_logo', url: 'assets/ui/title_logo.webp' });
   // Future files: collectibles/, objects/, backgrounds/, effects/, ui/ (assets/...)
   // e.g. list.push({ type: 'image', key: 'biscuit', url: 'assets/collectibles/biscuit.webp' });
   return list;
