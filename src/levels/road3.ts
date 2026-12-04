@@ -113,6 +113,9 @@ export const road3: DrivingLevelDefinition = {
     ],
     outroTitle: 'Enfin à la maison !',
     outro: ['Georges et Harley sont bien rentrés.'],
+    outroImage: 'end_road',
+    // the quiet street on the left, above the placards
+    outroLayout: { x: 0.17, y: 0.18, buttonsY: 0.37 },
   },
   next: 'level4',
 };

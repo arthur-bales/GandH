@@ -1,3 +1,4 @@
+import type { EndScreenLayout } from '../ui/EndScreen';
 /**
  * Level data format. Coordinates follow Tiled conventions (rectangles are
  * top-left x/y + width/height; point objects are x/y), so levels authored in
@@ -159,6 +160,8 @@ export interface LevelDefinition {
     outro: string[];
     /** Full-screen end picture (texture key) shown instead of the plain panel. */
     outroImage?: string;
+    /** Where the stats and buttons sit on the end picture (fractions). */
+    outroLayout?: EndScreenLayout;
   };
   /**
    * Vehicle waiting at the exit (bottom-centre position). Reaching the goal plays
@@ -232,6 +235,10 @@ export interface DrivingLevelDefinition {
     dialog: { who: 'human' | 'dog'; text: string }[];
     outroTitle: string;
     outro: string[];
+    /** Full-screen end picture (texture key) shown instead of the plain panel. */
+    outroImage?: string;
+    /** Where the stats and buttons sit on the end picture (fractions). */
+    outroLayout?: EndScreenLayout;
   };
   /** Level unlocked at the end (may not exist yet). */
   next?: string;

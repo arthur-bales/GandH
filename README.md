@@ -181,3 +181,13 @@ La marche alterne les poses *shout* et *push*. Les méchants ne sont jamais reto
 
 Test : `node tests/road3.cjs` (`npm run playtest:road3`, 52 vérifications, dont les pédales en tactile iPhone).
 Chromium headless tourne au ralenti ; le test attend donc en temps de jeu.
+
+## Écrans de fin illustrés
+
+`python3 tools/process_ui.py` convertit les illustrations de `art/source/ui/` en `public/assets/backgrounds/` :
+
+- `end_forest` : fin du niveau 1 ;
+- `end_trafic` : fin du niveau 2 ;
+- `end_road` : fin du niveau 3.
+
+Un niveau choisit son image avec `story.outroImage`. `story.outroLayout` ({x, y, buttonsY}, en fractions de l'image) indique où placer le bloc de stats et les boutons. L'écran est commun aux niveaux de plateforme et de conduite (`src/ui/EndScreen.ts`).

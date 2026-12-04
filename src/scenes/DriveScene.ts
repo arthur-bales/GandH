@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { EndScreenLayout } from '../ui/EndScreen';
 import { bus, EV } from '../core/events';
 import { DRIVING, KMH } from '../config/driving';
 import { FONT, GAME_HEIGHT } from '../config/gameConfig';
@@ -29,6 +30,9 @@ export interface DriveResult {
   title: string;
   lines: string[];
   next?: string;
+  /** Full-screen end picture and where its stats / buttons go. */
+  image?: string;
+  layout?: EndScreenLayout;
 }
 
 type Phase = 'intro' | 'drive' | 'arrival' | 'done';
@@ -307,6 +311,8 @@ export class DriveScene extends Phaser.Scene {
       title: def.story.outroTitle,
       lines: def.story.outro,
       next: def.next,
+      image: def.story.outroImage,
+      layout: def.story.outroLayout,
     };
     this.time.delayedCall(3600, () => bus.emit(EV.levelComplete, result));
   }

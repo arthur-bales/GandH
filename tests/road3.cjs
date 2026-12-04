@@ -208,7 +208,7 @@ function check(name, ok, info = '') {
   await gwait(3200);
   texts = await hudTexts();
   await shot('08-end');
-  check('end screen: stats + Niveau suivant / Rejouer / Menu', texts.some((t) => t.startsWith('Méchants écartés')) && texts.some((t) => t.startsWith('Niveau suivant')) && texts.includes('Rejouer'), texts.filter((t) => t.length > 4).slice(-8).join(' | '));
+  check('end screen: stats + Niveau suivant / Rejouer / Menu', texts.some((t) => t.includes('Méchants écartés')) && await E(() => window.__game.scene.getScene('DriveUI').children.list.some((o) => o.list && o.list.some((i) => i.type === 'Image' && i.texture.key === 'end_road'))) && texts.some((t) => t.startsWith('Niveau suivant')) && texts.includes('Rejouer'), texts.filter((t) => t.length > 4).slice(-8).join(' | '));
   const save = await E(() => JSON.parse(localStorage.getItem('gh_progress_v1') || '{}'));
   check('level 4 unlocked and level 3 result saved', save.unlocked?.includes('level4') && save.best?.road3?.enemies >= 1, JSON.stringify(save));
   check('« Niveau 4 débloqué ! » on the end screen', texts.some((t) => t.includes('Niveau 4 débloqué')));

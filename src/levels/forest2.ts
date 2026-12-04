@@ -39,6 +39,9 @@ export const forest2: LevelDefinition = {
     intro: ['On doit retrouver le Trafic.', 'Il doit être quelque part à la sortie de la forêt !'],
     outroTitle: 'Enfin ! On peut rentrer !',
     outro: ['Harley et Georges ont retrouvé le Trafic.'],
+    outroImage: 'end_trafic',
+    // left half of the windscreen (empty seats) and the bonnet: Georges and Harley stay visible
+    outroLayout: { x: 0.22, y: 0.4, buttonsY: 0.6 },
   },
   exitVehicle: { key: 'trafic', x: 8900, y: G, scale: 0.62 },
   next: 'road3',

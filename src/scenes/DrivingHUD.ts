@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { illustratedEndScreen, lig } from '../ui/EndScreen';
 import { Sfx } from '../audio/Sfx';
 import { FONT } from '../config/gameConfig';
 import { bus, EV } from '../core/events';
@@ -11,8 +12,6 @@ import { VirtualPedals } from '../driving/DrivingInput';
 import type { DriveResult, DriveScene } from './DriveScene';
 
 const DARK = 0x2b2340;
-/** Pixelify Sans draws the fi / fl ligatures as odd glyphs (« Enfin »): a zero-width non-joiner keeps the letters apart. */
-const lig = (t: string) => t.replace(/f(?=[ilf])/g, 'f\u200C');
 const INK = '#2b2340';
 
 /**
@@ -396,14 +395,13 @@ export class DrivingHUD extends Phaser.Scene {
     this.pauseBtn.setVisible(false);
     const m = Math.floor(r.time / 60);
     const s = Math.floor(r.time % 60).toString().padStart(2, '0');
-    const lines = [
-      ...r.lines,
+    const stats = [
       `Biscuits : ${r.collected} / ${r.total}`,
       `Méchants écartés : ${r.knocked} / ${r.enemies}`,
       `Temps : ${m}:${s}${r.flashed ? `  ·  Flashé : ${r.flashed}` : ''}`,
       ...(r.next ? ['★ Niveau 4 débloqué ! ★'] : []),
     ];
-    this.overlay = this.panel(r.title, lines, [
+    const buttons = [
       {
         label: 'Niveau suivant  ▶',
         primary: true,
@@ -413,7 +411,12 @@ export class DrivingHUD extends Phaser.Scene {
       },
       { label: 'Rejouer', action: () => this.restart() },
       { label: 'Menu principal', action: () => this.toTitle() },
-    ]);
+    ];
+    if (r.image && this.textures.exists(r.image)) {
+      this.overlay = illustratedEndScreen(this, r.image, stats, buttons, r.layout);
+      return;
+    }
+    this.overlay = this.panel(r.title, [...r.lines, ...stats], buttons);
     this.overlay.setAlpha(0);
     this.tweens.add({ targets: this.overlay, alpha: 1, duration: 500 });
   }

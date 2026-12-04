@@ -4,6 +4,8 @@ Title-screen assets:
   art/source/ui/title_bg.jpg    -> public/assets/backgrounds/title_bg.webp   (resized, lossy q90)
   art/source/ui/title_logo.jpg  -> public/assets/ui/title_logo.webp          (green keyed, cropped, lossless)
   art/source/ui/end_forest.jpg  -> public/assets/backgrounds/end_forest.webp  (level 1 end screen, q90)
+  art/source/ui/end_trafic.jpg  -> public/assets/backgrounds/end_trafic.webp  (level 2 end screen, q90)
+  art/source/ui/end_road.jpg    -> public/assets/backgrounds/end_road.webp    (level 3 end screen, q90)
 """
 import os
 import numpy as np
@@ -25,12 +27,13 @@ def process_bg():
 
 
 def process_end():
-    im = Image.open(os.path.join(SRC, "end_forest.jpg")).convert("RGB")
-    w = 1920
-    im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
-    out = os.path.join(ROOT, "public/assets/backgrounds/end_forest.webp")
-    im.save(out, "WEBP", quality=90, method=6)
-    print("end ->", im.size, os.path.getsize(out) // 1024, "KB")
+    for name in ("end_forest", "end_trafic", "end_road"):
+        im = Image.open(os.path.join(SRC, name + ".jpg")).convert("RGB")
+        w = 1920
+        im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+        out = os.path.join(ROOT, "public/assets/backgrounds", name + ".webp")
+        im.save(out, "WEBP", quality=90, method=6)
+        print("end ->", name, im.size, os.path.getsize(out) // 1024, "KB")
 
 
 def process_logo():
