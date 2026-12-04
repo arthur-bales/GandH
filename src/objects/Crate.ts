@@ -1,0 +1,47 @@
+import Phaser from 'phaser';
+import { DEPTH } from '../config/gameConfig';
+
+/** Heavy crate: solid for everyone, can only be pushed by characters with `pushCrates`. */
+export class Crate extends Phaser.Physics.Arcade.Image {
+  declare body: Phaser.Physics.Arcade.Body;
+
+  constructor(scene: Phaser.Scene, x: number, y: number, size = 80) {
+    super(scene, x + size / 2, y + size / 2, 'crate');
+    scene.add.existing(this);
+    scene.physics.add.existing(this);
+    this.setDisplaySize(size, size);
+    this.body.setSize(80, 80);
+    this.body.setGravityY(1800);
+    this.body.setMaxVelocity(400, 900);
+    this.body.setDragX(2400);
+    this.body.pushable = false;
+    this.body.setCollideWorldBounds(true);
+    this.setDepth(DEPTH.objects);
+  }
+
+  private pushDir = 0;
+  private pushSpeed = 0;
+  private pushTime = 0;
+  private static readonly DRAG = 2400;
+  /** How long a single push contact keeps the crate moving (smooths contact jitter). */
+  private static readonly PUSH_HOLD = 0.12;
+
+  /** Called while a pusher is in contact and moving into the crate. */
+  push(dir: number, speed: number): void {
+    if (!(this.body.blocked.down || this.body.touching.down)) return;
+    this.pushDir = dir;
+    this.pushSpeed = speed;
+    this.pushTime = Crate.PUSH_HOLD;
+  }
+
+  step(dt: number): void {
+    if (this.pushTime > 0) {
+      this.pushTime -= dt;
+      this.body.setDragX(0);
+      const blocked = this.pushDir > 0 ? this.body.blocked.right : this.body.blocked.left;
+      this.body.setVelocityX(blocked ? 0 : this.pushDir * this.pushSpeed);
+    } else {
+      this.body.setDragX(Crate.DRAG);
+    }
+  }
+}

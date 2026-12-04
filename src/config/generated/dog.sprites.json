@@ -1,0 +1,82 @@
+{
+  "character": "dog",
+  "frameWidth": 264,
+  "frameHeight": 228,
+  "anchor": {
+    "x": 0.5,
+    "y": 0.9825
+  },
+  "footPadding": 4,
+  "animations": {
+    "idle": {
+      "file": "assets/characters/dog/dog_idle.webp",
+      "frames": 6,
+      "sheetWidth": 1584,
+      "sheetHeight": 228,
+      "sourceScale": 0.5
+    },
+    "run": {
+      "file": "assets/characters/dog/dog_run.webp",
+      "frames": 6,
+      "sheetWidth": 1584,
+      "sheetHeight": 228,
+      "sourceScale": 0.5182
+    },
+    "jump": {
+      "file": "assets/characters/dog/dog_jump.webp",
+      "frames": 4,
+      "sheetWidth": 1056,
+      "sheetHeight": 228,
+      "sourceScale": 0.436
+    },
+    "fall": {
+      "file": "assets/characters/dog/dog_fall.webp",
+      "frames": 2,
+      "sheetWidth": 528,
+      "sheetHeight": 228,
+      "sourceScale": 0.4108
+    },
+    "landing": {
+      "file": "assets/characters/dog/dog_landing.webp",
+      "frames": 3,
+      "sheetWidth": 792,
+      "sheetHeight": 228,
+      "sourceScale": 0.3947
+    },
+    "hurt": {
+      "file": "assets/characters/dog/dog_hurt.webp",
+      "frames": 3,
+      "sheetWidth": 792,
+      "sheetHeight": 228,
+      "sourceScale": 0.3979
+    },
+    "interact": {
+      "file": "assets/characters/dog/dog_interact.webp",
+      "frames": 4,
+      "sheetWidth": 1056,
+      "sheetHeight": 228,
+      "sourceScale": 0.4048
+    },
+    "bark": {
+      "file": "assets/characters/dog/dog_bark.webp",
+      "frames": 4,
+      "sheetWidth": 1056,
+      "sheetHeight": 228,
+      "sourceScale": 0.4855
+    },
+    "sniff": {
+      "file": "assets/characters/dog/dog_sniff.webp",
+      "frames": 5,
+      "sheetWidth": 1320,
+      "sheetHeight": 228,
+      "sourceScale": 0.496
+    },
+    "dig": {
+      "file": "assets/characters/dog/dog_dig.webp",
+      "frames": 5,
+      "sheetWidth": 1320,
+      "sheetHeight": 228,
+      "sourceScale": 0.4962
+    }
+  }
+}

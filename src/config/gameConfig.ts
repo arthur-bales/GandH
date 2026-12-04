@@ -1,0 +1,32 @@
+/** Global, level-independent settings. */
+export const GAME_WIDTH = 1280;
+export const GAME_HEIGHT = 720;
+
+export const DEBUG = {
+  /** Draw Arcade bodies (toggle in game with F1). */
+  physics: false,
+  /** Log animation changes in the console. */
+  animations: false,
+};
+
+export const CAMERA = {
+  lerpX: 0.12,
+  lerpY: 0.12,
+  /** Horizontal look-ahead in the facing direction (px). */
+  lookAhead: 90,
+  deadzoneWidth: 80,
+  deadzoneHeight: 120,
+};
+
+export const DEPTH = {
+  background: -100,
+  parallax: -50,
+  platforms: 0,
+  objects: 10,
+  collectibles: 15,
+  inactiveCharacter: 20,
+  activeCharacter: 25,
+  foreground: 40,
+  effects: 50,
+  prompts: 60,
+} as const;

@@ -1,0 +1,147 @@
+import Phaser from 'phaser';
+import { DEPTH } from '../config/gameConfig';
+import { bus, EV } from '../core/events';
+import type { Character } from '../characters/Character';
+import type { InputFrame } from '../input/InputManager';
+import type { Interactable } from '../objects/types';
+import type { BarkTarget } from '../objects/BarkTarget';
+import type { CollectibleSystem } from './CollectibleSystem';
+
+const SNIFF_RADIUS = 340;
+
+/**
+ * Context-sensitive interactions of the active character, and the dog's
+ * standalone abilities (bark / sniff). Generic: works from what the level
+ * provides (interactables, bark targets, hidden biscuits) and character abilities.
+ */
+export class InteractionSystem {
+  private bubble: Phaser.GameObjects.Container;
+  private bubbleText: Phaser.GameObjects.Text;
+  private bubbleBg: Phaser.GameObjects.Graphics;
+  private current: Interactable | null = null;
+  private lastPrompt = '';
+  touchMode = false;
+
+  constructor(
+    private scene: Phaser.Scene,
+    private interactables: Interactable[],
+    private barkTargets: BarkTarget[],
+    private collectibles: CollectibleSystem,
+  ) {
+    this.bubbleBg = scene.add.graphics();
+    this.bubbleText = scene.add.text(0, 0, '', { fontFamily: 'system-ui, sans-serif', fontSize: '15px', fontStyle: 'bold', color: '#2b2340' }).setOrigin(0.5);
+    this.bubble = scene.add.container(0, 0, [this.bubbleBg, this.bubbleText]).setDepth(DEPTH.prompts).setVisible(false);
+  }
+
+  private busy(c: Character): boolean {
+    const a = c.anim.actionName;
+    return !!a && a !== 'landing';
+  }
+
+  private findBest(c: Character): Interactable | null {
+    const cx = c.x;
+    const cy = c.y - c.def.body.height / 2;
+    let best: Interactable | null = null;
+    let bestD = Infinity;
+    for (const it of this.interactables) {
+      if (!it.area.contains(cx, cy)) continue;
+      // hide prompts of finished things (dug spots…)
+      if (!it.canInteract(c) && !this.relevantHint(it, c)) continue;
+      const d = Math.abs(it.promptPosition.x - cx);
+      if (d < bestD) {
+        bestD = d;
+        best = it;
+      }
+    }
+    return best;
+  }
+
+  /** Show "only the other character can do this" hints, but not for spent objects. */
+  private relevantHint(it: Interactable, _c: Character): boolean {
+    return !('dug' in it && (it as { dug: boolean }).dug);
+  }
+
+  update(c: Character, input: InputFrame): void {
+    const busy = this.busy(c) || !c.controlsEnabled;
+    this.current = busy ? null : this.findBest(c);
+
+    let prompt = '';
+    const key = this.touchMode ? '✋' : 'E';
+    if (this.current) {
+      prompt = this.current.canInteract(c) ? `${key} : ${this.current.promptText(c)}` : this.current.promptText(c);
+    } else if (!busy && c.has('sniff') && this.collectibles.hiddenNear(c.x, c.y, SNIFF_RADIUS).length > 0) {
+      prompt = `${this.touchMode ? '👃' : 'R'} : Renifler — ça sent le biscuit !`;
+    }
+    this.showPrompt(prompt, this.current ? this.current.promptPosition : new Phaser.Math.Vector2(c.x, c.y - c.def.body.height * 1.8));
+
+    if (busy) return;
+    if (input.interactPressed) {
+      if (this.current && this.current.canInteract(c)) this.current.interact(c);
+      else if (c.has('sniff')) this.sniff(c);
+    } else if (input.barkPressed && c.has('bark')) {
+      this.bark(c);
+    } else if (input.sniffPressed && c.has('sniff')) {
+      this.sniff(c);
+    }
+  }
+
+  private showPrompt(text: string, pos: Phaser.Math.Vector2): void {
+    if (!text) {
+      this.bubble.setVisible(false);
+      this.lastPrompt = '';
+      return;
+    }
+    if (text !== this.lastPrompt) {
+      this.lastPrompt = text;
+      this.bubbleText.setText(text);
+      const w = this.bubbleText.width + 22;
+      const h = this.bubbleText.height + 12;
+      this.bubbleBg.clear().fillStyle(0xffffff, 0.95).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2).lineStyle(2, 0x2b2340, 0.9).strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    }
+    this.bubble.setVisible(true).setPosition(pos.x, pos.y);
+  }
+
+  /** Dog bark: animation, shockwave, notifies bark targets in range. */
+  bark(c: Character): void {
+    if (this.busy(c) || !c.has('bark')) return;
+    if (!c.playAction('bark')) return;
+    const mx = c.x + c.facing * c.def.body.width * 0.7;
+    const my = c.y - c.def.body.height * 0.8;
+    this.scene.time.delayedCall(180, () => {
+      const ring = this.scene.add.image(mx, my, 'ring').setScale(0.1).setAlpha(0.9).setDepth(DEPTH.effects);
+      this.scene.tweens.add({ targets: ring, scale: 1.4, alpha: 0, duration: 450, onComplete: () => ring.destroy() });
+      const t = this.scene.add
+        .text(mx + c.facing * 20, my - 20, 'WOUF !', { fontFamily: 'system-ui, sans-serif', fontSize: '22px', fontStyle: 'bold', color: '#ffffff', stroke: '#2b2340', strokeThickness: 5 })
+        .setOrigin(0.5)
+        .setDepth(DEPTH.effects);
+      this.scene.tweens.add({ targets: t, y: t.y - 30, alpha: 0, duration: 800, onComplete: () => t.destroy() });
+      const heard = this.barkTargets.filter((b) => b.hearBark(c.x, c.y));
+      if (heard.length) bus.emit(EV.toast, 'Ding ! Quelque chose s’est ouvert…');
+    });
+  }
+
+  /** Dog sniff: reveals hidden biscuits nearby. */
+  sniff(c: Character): void {
+    if (this.busy(c) || !c.has('sniff')) return;
+    if (!c.playAction('sniff')) return;
+    const nx = c.x + c.facing * c.def.body.width * 0.6;
+    const ny = c.y - c.def.body.height * 0.4;
+    const p = this.scene.add.particles(nx, ny, 'dot', {
+      speed: { min: 20, max: 60 },
+      angle: { min: 240, max: 300 },
+      lifespan: 700,
+      alpha: { start: 0.7, end: 0 },
+      scale: { start: 0.6, end: 1.2 },
+      tint: 0xd8f3dc,
+      frequency: 60,
+    });
+    p.setDepth(DEPTH.effects);
+    this.scene.time.delayedCall(500, () => p.stop());
+    this.scene.time.delayedCall(1300, () => p.destroy());
+    this.scene.time.delayedCall(450, () => {
+      const found = this.collectibles.hiddenNear(c.x, c.y, SNIFF_RADIUS);
+      found.forEach((b) => b.reveal());
+      bus.emit(EV.toast, found.length ? (found.length > 1 ? `${found.length} biscuits cachés trouvés !` : 'Biscuit caché trouvé !') : 'Rien à renifler ici…');
+    });
+  }
+}

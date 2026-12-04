@@ -1,0 +1,36 @@
+import Phaser from 'phaser';
+import { DEPTH } from '../config/gameConfig';
+import type { Character } from '../characters/Character';
+import type { Activatable, Interactable } from './types';
+
+/** Lever usable by characters with the `useLevers` ability. Toggles its targets. */
+export class Lever implements Interactable {
+  readonly area: Phaser.Geom.Rectangle;
+  readonly promptPosition: Phaser.Math.Vector2;
+  on = false;
+  private handle: Phaser.GameObjects.Image;
+
+  constructor(private scene: Phaser.Scene, x: number, y: number, private targets: Activatable[]) {
+    this.handle = scene.add.image(x, y - 10, 'lever_handle').setOrigin(0.5, 1).setAngle(-35).setDepth(DEPTH.objects);
+    scene.add.image(x, y, 'lever_base').setOrigin(0.5, 1).setDepth(DEPTH.objects);
+    this.area = new Phaser.Geom.Rectangle(x - 70, y - 140, 140, 150);
+    this.promptPosition = new Phaser.Math.Vector2(x, y - 90);
+  }
+
+  canInteract(c: Character): boolean {
+    return c.has('useLevers');
+  }
+
+  promptText(c: Character): string {
+    return this.canInteract(c) ? 'Activer le levier' : 'Seul l’humain peut l’activer';
+  }
+
+  interact(c: Character): void {
+    if (!this.canInteract(c)) return;
+    c.facing = this.handle.x >= c.x ? 1 : -1;
+    c.playAction('interact');
+    this.on = !this.on;
+    this.scene.tweens.add({ targets: this.handle, angle: this.on ? 35 : -35, duration: 260, ease: 'Back.easeOut' });
+    this.scene.time.delayedCall(200, () => this.targets.forEach((t) => t.setActivated(this.on)));
+  }
+}
