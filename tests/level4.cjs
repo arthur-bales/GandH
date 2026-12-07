@@ -1,5 +1,5 @@
 /**
- * Play-test of level 4 (boss fight Harley vs the chihuahua). Drives the real game in Chromium.
+ * Play-test of level 4 (boss fight Harley vs Poopy the chihuahua). Drives the real game in Chromium.
  *   npm run dev   (in another terminal)
  *   node tests/level4.cjs [url]          SHOTS=<dir> also saves screenshots
  *
@@ -197,7 +197,7 @@ function installHelpers() {
   s = await st();
   let texts = await hudTexts();
   check('he jumps down from the couch, fight starts', s.phase === 'fight' && s.lift === 0);
-  check('name « LE CHIHUAHUA » and full health bar (8)', await E(() => { const u = window.__game.scene.getScene('BossUI'); return u.bar.visible && u.bar.hp === 8; }) && texts.includes('LE CHIHUAHUA'));
+  check('name « POOPY » and full health bar (6)', await E(() => { const u = window.__game.scene.getScene('BossUI'); return u.bar.visible && u.bar.hp === 6; }) && texts.includes('POOPY'));
   check('« COMBAT ! » announced', texts.some((t) => t.includes('COMBAT')), texts.filter((t) => t.length > 3).join(' | '));
   check('Harley sees his 3 hearts', s.hp === 3 && await E(() => window.__game.scene.getScene('BossUI').hearts.commandBuffer.length > 0));
   await gwait(900);
@@ -278,32 +278,32 @@ function installHelpers() {
   await page.keyboard.press('b');
   await gwait(400);
   s = await st();
-  check('bark (B) while he is on guard: no damage, « Même pas mal ! »-type line', s.bhp === 8 && /pas mal|chatouille|tout/.test((await bossSaying()) || ''), `${s.bhp} « ${await bossSaying()} »`);
+  check('bark (B) while he is on guard: no damage, « Même pas mal ! »-type line', s.bhp === 6 && /pas mal|chatouille|tout/.test((await bossSaying()) || ''), `${s.bhp} « ${await bossSaying()} »`);
   check('bark plays the bark sound', await E(() => window.__sfxLog.includes('bark')));
   await setup(500, 590);
   await E(() => { const s = window.__game.scene.getScene('Boss'); s.ai.state = 'recovery'; s.ai.t = 2; s.boss.play('pant'); });
   await page.keyboard.press('b');
   await gwait(300);
   s = await st();
-  check('bark while he is out of breath: −1 HP, he is knocked back', s.bhp === 7 && s.ai === 'hurt' && s.bx > 590, `hp ${s.bhp} ${s.ai}`);
+  check('bark while he is out of breath: −1 HP, he is knocked back', s.bhp === 5 && s.ai === 'hurt' && s.bx > 590, `hp ${s.bhp} ${s.ai}`);
   check('hit feedback: hit + yelp sounds, flash', await E(() => window.__sfxLog.includes('hit')) && await gwait(100).then(() => E(() => window.__sfxLog.includes('yelp'))));
   const bar1 = await E(() => { const b = window.__game.scene.getScene('BossUI').bar; return { hp: b.hp, shown: b.shown, trail: b.trail }; });
-  check('health bar drops to 7 with a draining trail', bar1.hp === 7 && bar1.trail > 7 - 0.01, JSON.stringify(bar1));
+  check('health bar drops to 5 with a draining trail', bar1.hp === 5 && bar1.trail > 5 - 0.01, JSON.stringify(bar1));
   await gwait(1000);
   const bar2 = await E(() => window.__game.scene.getScene('BossUI').bar.trail);
-  check('…the trail catches up progressively', Math.abs(bar2 - 7) < 0.05, `${bar2}`);
+  check('…the trail catches up progressively', Math.abs(bar2 - 5) < 0.05, `${bar2}`);
   await shot('l4-04-hit');
   // he cannot be hit twice in a row (stun)
   await page.keyboard.press('b');
   await gwait(300);
-  check('no double hit during his stun', (await st()).bhp === 7);
+  check('no double hit during his stun', (await st()).bhp === 5);
   // stomp
   await gwait(800);
   await setup(400, 600);
   await E(() => { const s = window.__game.scene.getScene('Boss'); s.ai.state = 'taunt'; s.ai.t = 3; s.harley.teleport(s.boss.body.centerX, s.arena.groundY - 160); s.harley.body.setVelocity(0, 200); });
-  await until('s.boss.health < 7 || s.harley.body.blocked.down', 2000);
+  await until('s.boss.health < 5 || s.harley.body.blocked.down', 2000);
   s = await st();
-  check('jumping on his head while he taunts: −1 HP, Harley bounces', s.bhp === 6, `hp ${s.bhp}`);
+  check('jumping on his head while he taunts: −1 HP, Harley bounces', s.bhp === 4, `hp ${s.bhp}`);
 
   // taunt = an opening
   await gwait(800);
@@ -317,12 +317,12 @@ function installHelpers() {
   // ------------------------------------------------------------------ rage at 4
   await gwait(800);
   await setup(500, 590);
-  await E(() => { const s = window.__game.scene.getScene('Boss'); s.boss.health = 5; s.ai.state = 'recovery'; s.ai.t = 2; });
+  await E(() => { const s = window.__game.scene.getScene('Boss'); s.boss.health = 4; s.ai.state = 'recovery'; s.ai.t = 2; });
   await page.keyboard.press('b');
   await gwait(900);
   s = await st();
   texts = await hudTexts();
-  check('at 4 HP he gets furious (rage: faster, double charge)', s.bhp === 4 && s.rage && texts.some((t) => t.includes('furieux')), texts.filter((t) => t.length > 5).join(' | '));
+  check('at 3 HP he gets furious (rage: faster, double charge)', s.bhp === 3 && s.rage && texts.some((t) => t.includes('furieux')), texts.filter((t) => t.length > 5).join(' | '));
   await setup(330, 900);
   await bot('jumpCharge');
   await E(() => { window.__states.length = 0; });
@@ -369,7 +369,7 @@ function installHelpers() {
   await clickBtn('Rejouer');
   await wait(400);
   s = await st();
-  check('Rejouer: full reset (boss 8 HP, Harley 3 hearts, intro, no panel)', s.bhp === 8 && s.hp === 3 && s.phase === 'intro' && !(await E(() => window.__game.scene.getScene('BossUI').overlay)), JSON.stringify(s));
+  check('Rejouer: full reset (boss 6 HP, Harley 3 hearts, intro, no panel)', s.bhp === 6 && s.hp === 3 && s.phase === 'intro' && !(await E(() => window.__game.scene.getScene('BossUI').overlay)), JSON.stringify(s));
   // skip the intro
   await gwait(1200);
   await page.keyboard.press('Space');
@@ -402,7 +402,7 @@ function installHelpers() {
   await clickBtn('Réessayer');
   await wait(400);
   s = await st();
-  check('Réessayer: everything is reset', s.bhp === 8 && s.hp === 3 && s.phase === 'intro' && s.ai === 'intro' && !(await E(() => window.__game.scene.getScene('BossUI').overlay)) && !(await E(() => window.__game.scene.getScene('BossUI').bar.visible)), JSON.stringify(s));
+  check('Réessayer: everything is reset', s.bhp === 6 && s.hp === 3 && s.phase === 'intro' && s.ai === 'intro' && !(await E(() => window.__game.scene.getScene('BossUI').overlay)) && !(await E(() => window.__game.scene.getScene('BossUI').bar.visible)), JSON.stringify(s));
 
   // ------------------------------------------------------------------ a whole fight played by a bot
   await until("s.phase === 'fight'", 8000);

@@ -20,7 +20,7 @@ export const level4: BossLevelDefinition = {
       touch: 'Saute par-dessus ses charges · ABOIE quand il est essoufflé ★',
     },
     outroTitle: 'Le salon est à nouveau à Harley !',
-    outro: ['Le chihuahua fait la sieste… par terre !'],
+    outro: ['Poopy fait la sieste… par terre !'],
     outroImage: 'end_level4',
     outroLayout: { x: 0.2, y: 0.18, buttonsY: 0.36 },
     defeatTitle: 'Harley est K.O. !',

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Sfx } from '../audio/Sfx';
+import { BOSS } from '../config/boss';
 import { FONT } from '../config/gameConfig';
 import { CHARACTERS } from '../config/characters';
 import { bus, EV } from '../core/events';
@@ -113,7 +114,7 @@ export class BossHUD extends Phaser.Scene {
     // state of the fight when the HUD is (re)built (start, rotation)
     const f = this.fight;
     if (f?.harley) drawHearts(this.hearts, 140, 42, f.harley.health, f.harley.def.maxHealth);
-    if (f?.phase === 'fight') this.bar.show('LE CHIHUAHUA', f.boss.health, f.boss.maxHealth);
+    if (f?.phase === 'fight') this.bar.show(BOSS.name, f.boss.health, f.boss.maxHealth);
     if (this.scene.isPaused('Boss')) this.togglePause();
   }
 

@@ -202,7 +202,7 @@ Un niveau choisit son image avec `story.outroImage`. `story.outroLayout` ({x, y,
 **Déroulé**
 
 1. Intro : le chihuahua est perché sur le canapé (« Personne ne monte sur MON canapé ! »). Il saute, Harley répond « Wouf ! », puis la barre « LE CHIHUAHUA » apparaît et « COMBAT ! » s'affiche. L'intro se passe avec Espace ou B après une seconde.
-2. Combat : le chihuahua a 8 PV (`BOSS.maxHealth` dans `src/config/boss.ts`) et Harley ses 3 cœurs.
+2. Combat : Poopy a 6 PV (`BOSS.maxHealth` dans `src/config/boss.ts`) et Harley ses 3 cœurs.
 3. Victoire : animation de mort, « Le salon est à nouveau à Harley ! », Harley remonte sur son canapé. Le niveau 4 est validé et un écran de fin illustré (`end_level4`) s'affiche. C'est le dernier niveau du jeu : pas de bouton « Niveau suivant », seulement « Rejouer » et « Menu principal ». Un niveau de boss qui définit `next` remet le bouton.
 4. Défaite : « Harley est K.O. ! ». « Réessayer » remet tout à zéro.
 
@@ -218,7 +218,7 @@ Un niveau choisit son image avec `story.outroImage`. `story.outroLayout` ({x, y,
 - Charge : annoncée environ 1 s à l'avance (accroupi, tremblant, « ! » rouge, grognement). On l'esquive en sautant. Contre un mur : « BONK », il reste sonné plus longtemps.
 - Morsure : annoncée (« ! » jaune). On l'esquive en reculant.
 - Provocation : une ouverture pour Harley.
-- À 4 PV, il devient furieux : plus rapide, et il enchaîne deux charges, chacune annoncée.
+- À 3 PV, il devient furieux : plus rapide, et il enchaîne deux charges, chacune annoncée.
 
 **Modules**
 

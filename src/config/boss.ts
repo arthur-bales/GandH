@@ -51,56 +51,56 @@ export const ARENA = {
 };
 
 export const BOSS = {
-  name: 'LE CHIHUAHUA',
-  maxHealth: 8,
+  name: 'POOPY',
+  maxHealth: 6,
   /** Second phase (angrier, faster, chains two charges) at or below this many points. */
-  rageAt: 4,
+  rageAt: 3,
   /** Visible height of the standing chihuahua (world px). Harley is ~70. */
   height: 96,
   /** Hitbox (world px, bottom-centred on the feet). */
   body: { width: 74, height: 58 },
   // ---- moves (world px / s)
-  walkSpeed: 150,
+  walkSpeed: 130,
   /** Charge: anticipation, then a dash across the arena. */
   charge: {
-    windup: 0.85,
-    windupRage: 0.65,
+    windup: 1.1,
+    windupRage: 0.9,
     backOff: 36,
-    speed: 640,
-    speedRage: 760,
+    speed: 560,
+    speedRage: 640,
     /** He stops this far past Harley (or at the wall). */
     overshoot: 230,
     /** Out of breath afterwards: vulnerable. */
-    recovery: 1.7,
-    recoveryRage: 1.35,
+    recovery: 2.3,
+    recoveryRage: 1.9,
     /** Hit the wall: dizzy for longer. */
-    wallRecovery: 2.3,
+    wallRecovery: 3.2,
   },
   bite: {
     /** Harley closer than this (between the two bodies' centres) → bite. */
     range: 150,
-    windup: 0.55,
-    windupRage: 0.45,
+    windup: 0.8,
+    windupRage: 0.65,
     /** Short lunge forward during the bite. */
     lunge: 70,
     /** Damage zone in front of his body (world px). */
     reach: 62,
     active: 0.2,
-    recovery: 0.85,
-    cooldown: 1.1,
+    recovery: 1.2,
+    cooldown: 1.6,
   },
-  taunt: { duration: 1.7, chance: 0.22, chanceRage: 0.12 },
+  taunt: { duration: 2.0, chance: 0.3, chanceRage: 0.2 },
   /** Pause between two moves. */
-  think: { min: 0.55, max: 0.95, rageMin: 0.35, rageMax: 0.6 },
+  think: { min: 0.9, max: 1.4, rageMin: 0.6, rageMax: 0.95 },
   hurt: { knockback: 110, stun: 0.45, invulnerable: 0.65 },
   /** A charge / bite never starts while Harley is still blinking from a hit. */
-  mercyAfterHit: 0.6,
+  mercyAfterHit: 0.9,
 };
 
 /** Harley's moves against the boss (reuses the bark: B / ABOYER). */
 export const HARLEY_ATTACK = {
   /** Reach of the bark in front of Harley's body (world px). */
-  reach: 120,
+  reach: 140,
   /** The blast hits this long after the key press (the bark frame with the open mouth). */
   delay: 0.12,
   cooldown: 0.5,
