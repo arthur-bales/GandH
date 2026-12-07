@@ -260,6 +260,10 @@ export interface BossLevelDefinition {
     help: { keys: string; touch: string };
     outroTitle: string;
     outro: string[];
+    /** Full-screen end picture (texture key) shown instead of the plain panel. */
+    outroImage?: string;
+    /** Where the stats and buttons sit on the end picture (fractions). */
+    outroLayout?: EndScreenLayout;
     defeatTitle: string;
     defeat: string;
   };

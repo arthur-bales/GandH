@@ -188,7 +188,8 @@ Chromium headless tourne au ralenti ; le test attend donc en temps de jeu.
 
 - `end_forest` : fin du niveau 1 ;
 - `end_trafic` : fin du niveau 2 ;
-- `end_road` : fin du niveau 3.
+- `end_road` : fin du niveau 3 ;
+- `end_level4` : fin du niveau 4 (et du jeu, pour l'instant).
 
 Un niveau choisit son image avec `story.outroImage`. `story.outroLayout` ({x, y, buttonsY}, en fractions de l'image) indique où placer le bloc de stats et les boutons. L'écran est commun aux niveaux de plateforme et de conduite (`src/ui/EndScreen.ts`).
 
@@ -202,7 +203,7 @@ Un niveau choisit son image avec `story.outroImage`. `story.outroLayout` ({x, y,
 
 1. Intro : le chihuahua est perché sur le canapé (« Personne ne monte sur MON canapé ! »). Il saute, Harley répond « Wouf ! », puis la barre « LE CHIHUAHUA » apparaît et « COMBAT ! » s'affiche. L'intro se passe avec Espace ou B après une seconde.
 2. Combat : le chihuahua a 8 PV (`BOSS.maxHealth` dans `src/config/boss.ts`) et Harley ses 3 cœurs.
-3. Victoire : animation de mort, « Le salon est à nouveau à Harley ! », Harley remonte sur son canapé. Le niveau 4 est validé et le niveau 5 débloqué. Comme le niveau 5 n'existe pas encore, « Niveau suivant » affiche « La suite arrive bientôt ! ».
+3. Victoire : animation de mort, « Le salon est à nouveau à Harley ! », Harley remonte sur son canapé. Le niveau 4 est validé et un écran de fin illustré (`end_level4`) s'affiche. C'est le dernier niveau du jeu : pas de bouton « Niveau suivant », seulement « Rejouer » et « Menu principal ». Un niveau de boss qui définit `next` remet le bouton.
 4. Défaite : « Harley est K.O. ! ». « Réessayer » remet tout à zéro.
 
 **Contrôles** : ceux de Harley, sans nouveau bouton.
@@ -242,7 +243,7 @@ Un niveau choisit son image avec `story.outroImage`. `story.outroLayout` ({x, y,
   - Taches supprimées.
   - Bande latérale raccordable (`living_room_side.webp`) pour les écrans larges.
 
-**Test** : `node tests/level4.cjs` (`npm run playtest:level4`), 68 vérifications.
+**Test** : `node tests/level4.cjs` (`npm run playtest:level4`), 69 vérifications.
 
 - Animations, télégraphe de la charge (≥ 0,6 s), dégâts et esquives de la charge et de la morsure.
 - Attaques de Harley, barre de vie, rage, mort, victoire et sauvegarde, défaite et réessai, pause.

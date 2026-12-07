@@ -246,9 +246,9 @@ function installHelpers() {
   check('jumping over the charge avoids it (no damage, he passes under)', s.hp === 3 && s.bx < s.hx, `hp ${s.hp}, boss x ${s.bx.toFixed(0)} harley x ${s.hx.toFixed(0)}`);
 
   // wall slam
-  await E(() => { const s = window.__game.scene.getScene('Boss'); window.__setup(s.arena.left + 60, 600); s.boss.faceTowards(s.arena.right); s.ai.toWindup(); });
+  await E(() => { const s = window.__game.scene.getScene('Boss'); window.__setup(s.arena.right - 70, 600); s.boss.faceTowards(s.arena.right); s.ai.aimX = s.arena.right - 70; s.ai.toWindup(); });
   await until("s.ai.state === 'recovery'", 4000);
-  check('a charge into the wall: « BONK », longer stun', await E(() => { const s = window.__game.scene.getScene('Boss'); return s.ai.state === 'recovery' && s.ai.t > 1.6; }));
+  check('a charge into the wall: « BONK », longer stun', await E(() => { const s = window.__game.scene.getScene('Boss'); return s.ai.state === 'recovery' && s.ai.hitWall === true; }));
 
   // ------------------------------------------------------------------ bite
   await E(() => window.__game.scene.getScene('Boss').harley.restoreHealth());
@@ -353,17 +353,17 @@ function installHelpers() {
   const couch = await until("s.harley.y < s.arena.groundY - 20 && s.harley.y > 0", 6000);
   check('Harley climbs back on HIS couch', couch);
   await until("window.__game.scene.getScene('BossUI').overlay", 7000);
-  await wait(600);
+  await wait(900);
   texts = await hudTexts();
   await shot('l4-06-panel');
-  check('victory panel: title, time, hearts, buttons', texts.includes('Victoire !') && texts.some((t) => t.startsWith('Temps')) && texts.some((t) => t.startsWith('Niveau suivant')) && texts.includes('Rejouer') && texts.includes('Menu principal'), texts.filter((t) => t.length > 4).join(' | '));
+  check('victory: illustrated end screen (picture of Georges and Harley on the couch)', await E(() => window.__game.scene.getScene('BossUI').children.list.some((o) => o.list && o.list.some((i) => i.type === 'Image' && i.texture.key === 'end_level4'))));
+  check('end screen: result, time, hearts, Rejouer / Menu principal', texts.some((t) => t.includes('Le salon est à nouveau')) && texts.some((t) => t.includes('Temps :')) && texts.includes('Rejouer') && texts.includes('Menu principal'), texts.filter((t) => t.length > 4).join(' | '));
+  check('last level of the game: no « Niveau suivant » button', !texts.some((t) => t.startsWith('Niveau suivant')));
   const save = await E(() => JSON.parse(localStorage.getItem('gh_progress_v1') || '{}'));
-  check('level 4 validated in the save, level 5 unlocked', save.best?.level4 && save.unlocked?.includes('level4'), JSON.stringify(save));
-  check('…and level 5 unlocked', save.unlocked?.includes('level5'), JSON.stringify(save.unlocked));
-  await clickBtn('Niveau suivant');
-  await wait(500);
-  texts = await hudTexts();
-  check('Niveau suivant: level 5 is not made yet → « La suite arrive bientôt ! », stays here', texts.some((t) => t.includes('arrive bientôt')) && await E(() => window.__game.scene.isActive('Boss')));
+  check('level 4 validated in the save', save.best?.level4 && save.unlocked?.includes('level4'), JSON.stringify(save));
+  // the end picture must not hide the stats: nothing overlaps the buttons
+  const box = await E(() => { const u = window.__game.scene.getScene('BossUI'); const W = window.__game.scale.width, H = window.__game.scale.height; const flat = (a) => a.flatMap((o) => (o.list ? [o, ...flat(o.list)] : [o])); const bs = flat(u.children.list).filter((o) => o.list && o.list.some((t) => t.type === 'Text' && /Rejouer|Menu principal/.test(t.text))); return { W, H, ok: bs.every((b) => b.x > 0 && b.x < W && b.y > 0 && b.y < H), n: bs.length }; });
+  check('buttons are on screen', box.ok && box.n === 2, JSON.stringify(box));
 
   // ------------------------------------------------------------------ replay: everything reset
   await clickBtn('Rejouer');

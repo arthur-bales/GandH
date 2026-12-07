@@ -14,6 +14,7 @@ import { ChihuahuaBoss } from '../boss/ChihuahuaBoss';
 import { ChihuahuaAI } from '../boss/ChihuahuaAI';
 import { BossFightController } from '../boss/BossFightController';
 import { speechBubble } from '../ui/SpeechBubble';
+import type { EndScreenLayout } from '../ui/EndScreen';
 import { FONT } from '../config/gameConfig';
 
 const MAX_DT = 1 / 30;
@@ -28,6 +29,8 @@ export interface BossResult {
   title: string;
   lines: string[];
   next?: string;
+  image?: string;
+  layout?: EndScreenLayout;
 }
 
 type Phase = 'intro' | 'fight' | 'victory' | 'defeat';
@@ -368,6 +371,7 @@ export class BossScene extends Phaser.Scene {
       title,
       lines,
       next: this.def.next,
+      ...(won ? { image: this.def.story.outroImage, layout: this.def.story.outroLayout } : {}),
     };
   }
 

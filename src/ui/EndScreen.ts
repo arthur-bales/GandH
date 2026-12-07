@@ -48,16 +48,16 @@ export function illustratedEndScreen(
   const block = scene.add.rectangle(0, 0, W, H, 0x000000, 0).setOrigin(0).setInteractive(); // swallows clicks
   c.add([fill, pic, block]);
 
-  // the column stays on screen whatever the picture's scale
+  // the column stays on screen whatever the picture's scale (stats box included)
   const bw = 340;
-  const cx = Phaser.Math.Clamp(left + picW * layout.x, bw / 2 + 16, W - bw / 2 - 16);
-  const sy = top + picH * layout.y;
-
   const st = scene.add
     .text(0, 0, lig(stats.join('\n')), { fontFamily: FONT, wordWrap: { width: 400 }, fontSize: stats.length > 3 ? '24px' : '30px', fontStyle: 'bold', color: '#fff3c4', stroke: '#2b2340', strokeThickness: 6, align: 'center', lineSpacing: 6 })
     .setOrigin(0.5);
   const sw = st.width + 44;
   const sh = st.height + 28;
+  const half = Math.max(bw, sw) / 2 + 16;
+  const cx = Phaser.Math.Clamp(left + picW * layout.x, half, W - half);
+  const sy = top + picH * layout.y;
   const sbox = scene.add.graphics();
   sbox.fillStyle(0x1a1428, 0.9).fillRect(-sw / 2, -sh / 2, sw, sh).lineStyle(4, 0xffd166, 1).strokeRect(-sw / 2 + 3, -sh / 2 + 3, sw - 6, sh - 6);
   c.add(scene.add.container(cx, sy, [sbox, st]));

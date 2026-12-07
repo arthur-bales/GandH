@@ -5,7 +5,7 @@ import { CHARACTERS } from '../config/characters';
 import { bus, EV } from '../core/events';
 import { VirtualInput } from '../input/VirtualInput';
 import { BossHealthBar } from '../ui/BossHealthBar';
-import { lig } from '../ui/EndScreen';
+import { illustratedEndScreen, lig } from '../ui/EndScreen';
 import { drawHearts } from '../ui/Hearts';
 import { pixelPanel, type PanelButton } from '../ui/Panel';
 import { Toast } from '../ui/Toast';
@@ -221,21 +221,30 @@ export class BossHUD extends Phaser.Scene {
     if (r.won) {
       lines = [
         r.title,
-        ...r.lines,
-        `Temps : ${m}:${s} · Vies restantes : ${r.hearts} / ${r.maxHearts}`,
+        ...(r.image ? [] : r.lines),
+        `Temps : ${m}:${s} · Vies : ${r.hearts} / ${r.maxHearts}`,
         r.taken === 0 ? '★ Sans une égratignure ! ★' : `Coups encaissés : ${r.taken}`,
       ];
       buttons = [
-        {
-          label: 'Niveau suivant  ▶',
-          primary: true,
-          action: () => {
-            if (!r.next || !this.fight.startLevel(r.next)) this.toaster.show('La suite arrive bientôt !');
-          },
-        },
-        { label: 'Rejouer', action: () => this.restart() },
+        // a boss level may be the last one of the game: then there is no "next"
+        ...(r.next
+          ? [
+              {
+                label: 'Niveau suivant  ▶',
+                primary: true,
+                action: () => {
+                  if (!this.fight.startLevel(r.next as string)) this.toaster.show('La suite arrive bientôt !');
+                },
+              },
+            ]
+          : []),
+        { label: 'Rejouer', primary: !r.next, action: () => this.restart() },
         { label: 'Menu principal', action: () => this.toTitle() },
       ];
+      if (r.image && this.textures.exists(r.image)) {
+        this.overlay = illustratedEndScreen(this, r.image, lines, buttons, r.layout);
+        return;
+      }
     } else {
       lines = [...r.lines, `Coups réussis : ${r.landed} · Temps : ${m}:${s}`];
       buttons = [
