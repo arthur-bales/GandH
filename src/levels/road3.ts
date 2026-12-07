@@ -116,6 +116,8 @@ export const road3: DrivingLevelDefinition = {
     outroImage: 'end_road',
     // the quiet street on the left, above the placards
     outroLayout: { x: 0.17, y: 0.18, buttonsY: 0.37 },
+    // comic page that tells how level 4 starts
+    nextIntroImage: 'story_level4',
   },
   next: 'level4',
 };

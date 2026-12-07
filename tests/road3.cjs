@@ -212,6 +212,23 @@ function check(name, ok, info = '') {
   const save = await E(() => JSON.parse(localStorage.getItem('gh_progress_v1') || '{}'));
   check('level 4 unlocked and level 3 result saved', save.unlocked?.includes('level4') && save.best?.road3?.enemies >= 1, JSON.stringify(save));
   check('« Niveau 4 débloqué ! » on the end screen', texts.some((t) => t.includes('Niveau 4 débloqué')));
+  // "Niveau suivant" → comic page about level 4 → Continuer → back to the end screen (level 4 does not exist yet)
+  const clickBtn = (label) => E((l) => {
+    const flat = (a) => a.flatMap((o) => (o.list ? [o, ...flat(o.list)] : [o]));
+    const b = flat(window.__game.scene.getScene('DriveUI').children.list).find((o) => o.list && o.list.some((t) => t.type === 'Text' && t.text.replace(/‌/g, '').includes(l)));
+    if (b) b.emit('pointerdown');
+    return !!b;
+  }, label);
+  check('Niveau suivant is clickable', await clickBtn('Niveau suivant'));
+  await wait(900);
+  await shot('11-story-level4');
+  check('comic page of level 4 shown after Niveau suivant', await E(() => window.__game.scene.getScene('DriveUI').children.list.some((o) => o.list && o.list.some((i) => i.type === 'Image' && i.texture.key === 'story_level4'))));
+  check('Continuer button on the comic page', (await hudTexts()).some((t) => t.startsWith('Continuer')));
+  await clickBtn('Continuer');
+  await wait(900);
+  texts = await hudTexts();
+  check('Continuer: level 4 does not exist yet → toast + back to the end screen', texts.some((t) => t.includes('arrive bientôt')) && texts.some((t) => t.startsWith('Niveau suivant')) && !(await E(() => window.__game.scene.getScene('DriveUI').children.list.some((o) => o.list && o.list.some((i) => i.type === 'Image' && i.texture.key === 'story_level4'))))
+  );
   check('no errors in the console', errors.length === 0, errors.slice(0, 3).join(' | '));
 
   // ------------------------------------------------------------------ title screen: level buttons

@@ -239,6 +239,8 @@ export interface DrivingLevelDefinition {
     outroImage?: string;
     /** Where the stats and buttons sit on the end picture (fractions). */
     outroLayout?: EndScreenLayout;
+    /** Comic page shown between this level's end screen and the next level (texture key). */
+    nextIntroImage?: string;
   };
   /** Level unlocked at the end (may not exist yet). */
   next?: string;

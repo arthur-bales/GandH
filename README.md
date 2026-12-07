@@ -191,3 +191,5 @@ Chromium headless tourne au ralenti ; le test attend donc en temps de jeu.
 - `end_road` : fin du niveau 3.
 
 Un niveau choisit son image avec `story.outroImage`. `story.outroLayout` ({x, y, buttonsY}, en fractions de l'image) indique où placer le bloc de stats et les boutons. L'écran est commun aux niveaux de plateforme et de conduite (`src/ui/EndScreen.ts`).
+
+`story.nextIntroImage` (niveau 3 : `story_level4`, `art/source/ui/story_level4.jpg`) ajoute une page illustrée (`storyPage` dans `src/ui/EndScreen.ts`) entre l'écran de fin et le niveau suivant : « Niveau suivant » ouvre la page, « Continuer » lance le niveau 4. Tant que le niveau 4 n'existe pas, « Continuer » affiche « Le niveau 4 arrive bientôt ! » et revient à l'écran de fin.

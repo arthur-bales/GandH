@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { illustratedEndScreen, lig } from '../ui/EndScreen';
+import { illustratedEndScreen, lig, storyPage } from '../ui/EndScreen';
 import { Sfx } from '../audio/Sfx';
 import { FONT } from '../config/gameConfig';
 import { bus, EV } from '../core/events';
@@ -332,6 +332,18 @@ export class DrivingHUD extends Phaser.Scene {
     return c;
   }
 
+  /** The comic page that introduces the next level, then the level itself. */
+  private showNextIntro(r: DriveResult): void {
+    this.closeOverlay();
+    this.overlay = storyPage(this, r.nextIntro!, 'Continuer  ▶', () => this.goNext(r));
+  }
+
+  private goNext(r: DriveResult): void {
+    if (r.next && this.game3.startLevel(r.next)) return;
+    this.toast('Le niveau 4 arrive bientôt !');
+    this.endPanel(r); // the next level does not exist yet: back to the end screen
+  }
+
   private closeOverlay(): void {
     this.overlay?.destroy();
     this.overlay = undefined;
@@ -393,6 +405,11 @@ export class DrivingHUD extends Phaser.Scene {
     this.pedals.releaseAll();
     this.pedals.enabled = false;
     this.pauseBtn.setVisible(false);
+    this.endPanel(r);
+  }
+
+  private endPanel(r: DriveResult): void {
+    this.closeOverlay();
     const m = Math.floor(r.time / 60);
     const s = Math.floor(r.time % 60).toString().padStart(2, '0');
     const stats = [
@@ -406,7 +423,8 @@ export class DrivingHUD extends Phaser.Scene {
         label: 'Niveau suivant  ▶',
         primary: true,
         action: () => {
-          if (!r.next || !this.game3.startLevel(r.next)) this.toast('Le niveau 4 arrive bientôt !');
+          if (r.nextIntro && this.textures.exists(r.nextIntro)) this.showNextIntro(r);
+          else this.goNext(r);
         },
       },
       { label: 'Rejouer', action: () => this.restart() },

@@ -33,6 +33,8 @@ export interface DriveResult {
   /** Full-screen end picture and where its stats / buttons go. */
   image?: string;
   layout?: EndScreenLayout;
+  /** Comic page about the next level, shown on "Niveau suivant". */
+  nextIntro?: string;
 }
 
 type Phase = 'intro' | 'drive' | 'arrival' | 'done';
@@ -313,6 +315,7 @@ export class DriveScene extends Phaser.Scene {
       next: def.next,
       image: def.story.outroImage,
       layout: def.story.outroLayout,
+      nextIntro: def.story.nextIntroImage,
     };
     this.time.delayedCall(3600, () => bus.emit(EV.levelComplete, result));
   }

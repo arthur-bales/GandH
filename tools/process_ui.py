@@ -6,6 +6,7 @@ Title-screen assets:
   art/source/ui/end_forest.jpg  -> public/assets/backgrounds/end_forest.webp  (level 1 end screen, q90)
   art/source/ui/end_trafic.jpg  -> public/assets/backgrounds/end_trafic.webp  (level 2 end screen, q90)
   art/source/ui/end_road.jpg    -> public/assets/backgrounds/end_road.webp    (level 3 end screen, q90)
+  art/source/ui/story_level4.jpg -> public/assets/backgrounds/story_level4.webp (comic page shown after level 3, q90)
 """
 import os
 import numpy as np
@@ -27,7 +28,7 @@ def process_bg():
 
 
 def process_end():
-    for name in ("end_forest", "end_trafic", "end_road"):
+    for name in ("end_forest", "end_trafic", "end_road", "story_level4"):
         im = Image.open(os.path.join(SRC, name + ".jpg")).convert("RGB")
         w = 1920
         im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
