@@ -212,7 +212,7 @@ function check(name, ok, info = '') {
   const save = await E(() => JSON.parse(localStorage.getItem('gh_progress_v1') || '{}'));
   check('level 4 unlocked and level 3 result saved', save.unlocked?.includes('level4') && save.best?.road3?.enemies >= 1, JSON.stringify(save));
   check('« Niveau 4 débloqué ! » on the end screen', texts.some((t) => t.includes('Niveau 4 débloqué')));
-  // "Niveau suivant" → comic page about level 4 → Continuer → back to the end screen (level 4 does not exist yet)
+  // "Niveau suivant" → comic page about level 4 → Continuer → level 4
   const clickBtn = (label) => E((l) => {
     const flat = (a) => a.flatMap((o) => (o.list ? [o, ...flat(o.list)] : [o]));
     const b = flat(window.__game.scene.getScene('DriveUI').children.list).find((o) => o.list && o.list.some((t) => t.type === 'Text' && t.text.replace(/‌/g, '').includes(l)));
@@ -227,8 +227,8 @@ function check(name, ok, info = '') {
   await clickBtn('Continuer');
   await wait(900);
   texts = await hudTexts();
-  check('Continuer: level 4 does not exist yet → toast + back to the end screen', texts.some((t) => t.includes('arrive bientôt')) && texts.some((t) => t.startsWith('Niveau suivant')) && !(await E(() => window.__game.scene.getScene('DriveUI').children.list.some((o) => o.list && o.list.some((i) => i.type === 'Image' && i.texture.key === 'story_level4'))))
-  );
+  await page.waitForFunction(() => window.__game.scene.isActive('Boss') && window.__game.scene.getScene('Boss').boss, null, { timeout: 10000 }).catch(() => {});
+  check('Continuer starts level 4 (the boss fight)', await E(() => window.__game.scene.isActive('Boss') && window.__game.scene.isActive('BossUI') && !window.__game.scene.isActive('Drive') && !window.__game.scene.isActive('DriveUI')));
   check('no errors in the console', errors.length === 0, errors.slice(0, 3).join(' | '));
 
   // ------------------------------------------------------------------ title screen: level buttons
@@ -236,7 +236,7 @@ function check(name, ok, info = '') {
   await page.waitForFunction(() => window.__game?.scene.isActive('Title'), null, { timeout: 20000 });
   await wait(2500);
   const lv = await E(() => window.__game.scene.getScene('Title').children.list.filter((o) => o.getData && o.getData('level')).map((o) => o.getData('level')));
-  check('title screen lists Niveau 3', lv.includes('road3'), lv.join(','));
+  check('title screen lists Niveau 3 and Niveau 4', lv.includes('road3') && lv.includes('level4'), lv.join(','));
 
   // ------------------------------------------------------------------ mobile: touch pedals (continuous press)
   const ctx = await browser.newContext({ ...devices['iPhone 13 landscape'] });

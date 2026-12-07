@@ -7,7 +7,9 @@ import Phaser from 'phaser';
  * key `sfx_<name>` (e.g. `sfx_bark`): it is played instead of the synth.
  * Music will be a separate system.
  */
-export type SfxName = 'biscuit' | 'jump' | 'bounce' | 'dig' | 'bark' | 'engine' | 'bonk' | 'land' | 'skid' | 'honk' | 'flash';
+export type SfxName =
+  | 'biscuit' | 'jump' | 'bounce' | 'dig' | 'bark' | 'engine' | 'bonk' | 'land' | 'skid' | 'honk' | 'flash'
+  | 'growl' | 'snap' | 'whoosh' | 'hit' | 'yelp' | 'hurt' | 'victory' | 'defeat';
 
 interface PlayOptions {
   /** Pitch multiplier (e.g. the human jumps lower than the dog). */
@@ -165,6 +167,49 @@ const SYNTH: Record<SfxName, (ctx: AudioContext, p: number, v: number) => void> 
     noise(ctx, 0, 0.05, 0.4 * v, 2500, 0.8);
     tone(ctx, { type: 'sawtooth', f0: 430, f1: 215, dur: 0.17, vol: 0.85, band: { freq: 950, q: 2.2 } }, p, v);
     tone(ctx, { type: 'square', f0: 215, f1: 110, dur: 0.14, vol: 0.25, at: 0.01 }, p, v);
+  },
+  // boss: low rolling growl (rough sawtooth wobbling through a band-pass)
+  growl: (ctx, p, v) => {
+    for (let i = 0; i < 6; i++) tone(ctx, { type: 'sawtooth', f0: 92 + (i % 2) * 14, f1: 80 + (i % 2) * 10, dur: 0.11, vol: 0.55, at: i * 0.09, band: { freq: 420, q: 1.6 } }, p, v);
+    noise(ctx, 0, 0.55, 0.12 * v, 600, 0.7);
+  },
+  // jaws snapping shut
+  snap: (ctx, p, v) => {
+    noise(ctx, 0, 0.04, 0.7 * v, 3800, 1.4);
+    tone(ctx, { type: 'square', f0: 900, f1: 300, dur: 0.06, vol: 0.35 }, p, v);
+    tone(ctx, { type: 'sine', f0: 220, f1: 90, dur: 0.08, vol: 0.5, at: 0.02 }, p, v);
+  },
+  // charge: rising air whoosh + claws scrabbling
+  whoosh: (ctx, p, v) => {
+    noise(ctx, 0, 0.45, 0.45 * v, 900, 0.6);
+    for (let i = 0; i < 4; i++) noise(ctx, i * 0.06, 0.03, 0.3 * v, 4200, 2);
+    tone(ctx, { type: 'triangle', f0: 180, f1: 520, dur: 0.4, vol: 0.18 }, p, v);
+  },
+  // Harley lands a hit: cartoon "paf"
+  hit: (ctx, p, v) => {
+    noise(ctx, 0, 0.07, 0.8 * v, 1800, 0.9);
+    tone(ctx, { type: 'square', f0: 320, f1: 120, dur: 0.12, vol: 0.4 }, p, v);
+    tone(ctx, { type: 'triangle', f0: 880, f1: 1320, dur: 0.1, vol: 0.25, at: 0.04 }, p, v);
+  },
+  // small dog yelp ("kaï !")
+  yelp: (ctx, p, v) => {
+    tone(ctx, { type: 'sawtooth', f0: 980, f1: 1500, dur: 0.07, vol: 0.4, band: { freq: 1500, q: 3 } }, p, v);
+    tone(ctx, { type: 'sawtooth', f0: 1500, f1: 700, dur: 0.16, vol: 0.45, at: 0.07, band: { freq: 1300, q: 3 } }, p, v);
+  },
+  // Harley gets hurt: falling whimper
+  hurt: (ctx, p, v) => {
+    noise(ctx, 0, 0.06, 0.5 * v, 1200, 1);
+    tone(ctx, { type: 'triangle', f0: 760, f1: 330, dur: 0.3, vol: 0.5, band: { freq: 800, q: 2 } }, p, v);
+  },
+  // win: short rising arpeggio
+  victory: (ctx, p, v) => {
+    [523, 659, 784, 1047].forEach((f, i) => tone(ctx, { type: 'square', f0: f, dur: i === 3 ? 0.4 : 0.12, vol: 0.22, at: i * 0.12 }, p, v));
+    [262, 330, 392, 523].forEach((f, i) => tone(ctx, { type: 'triangle', f0: f, dur: i === 3 ? 0.42 : 0.13, vol: 0.3, at: i * 0.12 }, p, v));
+  },
+  // lose: sad trombone "wah-wah-waaah"
+  defeat: (ctx, p, v) => {
+    [392, 370, 349].forEach((f, i) => tone(ctx, { type: 'sawtooth', f0: f, f1: f * 0.98, dur: 0.3, vol: 0.28, at: i * 0.34, band: { freq: 900, q: 1.2 } }, p, v));
+    tone(ctx, { type: 'sawtooth', f0: 330, f1: 290, dur: 0.8, vol: 0.28, at: 1.02, band: { freq: 900, q: 1.2 } }, p, v);
   },
 };
 

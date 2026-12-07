@@ -405,10 +405,11 @@ export class GameScene extends Phaser.Scene {
 
   /** Switches to another level (end screen's "Niveau suivant"). */
   startLevel(id: string): void {
-    if (sceneForLevel(id) === 'Drive') {
-      // a driving level: its own scene and HUD
+    const target = sceneForLevel(id);
+    if (target === 'Drive' || target === 'Boss') {
+      // a driving level / a boss fight: its own scene and HUD
       this.scene.stop('UI');
-      this.scene.start('Drive', { levelId: id });
+      this.scene.start(target, { levelId: id });
       return;
     }
     this.scene.restart({ levelId: id });

@@ -332,7 +332,7 @@ export class DriveScene extends Phaser.Scene {
     this.scene.restart({ levelId: this.levelId });
   }
 
-  /** "Niveau suivant": a platformer level, another driving level, or not there yet. */
+  /** "Niveau suivant": a platformer level, another driving level, a boss fight, or not there yet. */
   startLevel(id: string): boolean {
     const target = sceneForLevel(id);
     if (!target) return false;
@@ -341,7 +341,7 @@ export class DriveScene extends Phaser.Scene {
       return true;
     }
     this.scene.stop('DriveUI');
-    this.scene.start('Game', { levelId: id });
+    this.scene.start(target, { levelId: id });
     return true;
   }
 }

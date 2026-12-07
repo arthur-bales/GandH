@@ -245,3 +245,24 @@ export interface DrivingLevelDefinition {
   /** Level unlocked at the end (may not exist yet). */
   next?: string;
 }
+
+/** A boss fight in a single room (BossScene): Harley against one boss. */
+export interface BossLevelDefinition {
+  kind: 'boss';
+  id: string;
+  name: string;
+  story: {
+    /** Bubbles of the intro, in order (who speaks, text). */
+    intro: { who: 'boss' | 'dog'; text: string }[];
+    /** Lines the boss shouts when he taunts Harley (picked at random). */
+    taunts: string[];
+    /** Shown above Harley when the fight starts (desktop / touch). */
+    help: { keys: string; touch: string };
+    outroTitle: string;
+    outro: string[];
+    defeatTitle: string;
+    defeat: string;
+  };
+  /** Level unlocked at the end (may not exist yet). */
+  next?: string;
+}

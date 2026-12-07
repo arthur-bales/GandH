@@ -21,3 +21,6 @@ export const VirtualInput = {
     this.switchCharacter = this.bark = this.sniff = false;
   },
 };
+
+// handy for automated tests (drive the touch buttons from the page)
+(window as unknown as { __virtualInput?: typeof VirtualInput }).__virtualInput = VirtualInput;

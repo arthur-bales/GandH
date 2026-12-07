@@ -18,6 +18,11 @@ export const EV = {
   driveControls: 'drive-controls', // (visible: boolean)
   knockedChanged: 'knocked-changed', // (knocked, total)
   speedLimit: 'speed-limit', // (km/h | null)
+  // boss fights
+  bossShow: 'boss-show', // (name, hp, max)  the name card and the health bar appear
+  bossHealth: 'boss-health', // (hp, max)
+  bossHelp: 'boss-help', // (visible: boolean)
+  gameOver: 'game-over', // (BossResult)
 } as const;
 
 export type ActiveCharacterPayload = CharacterId;

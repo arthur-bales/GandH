@@ -8,6 +8,8 @@ import { SPRITE_MANIFESTS, textureKey } from '../config/animations';
 import { DRIVING, KMH } from '../config/driving';
 import { ROAD, villainFrame } from '../config/road';
 import { PedalControls } from '../ui/PedalControls';
+import { pixelPanel, type PanelButton } from '../ui/Panel';
+import { Toast } from '../ui/Toast';
 import { VirtualPedals } from '../driving/DrivingInput';
 import type { DriveResult, DriveScene } from './DriveScene';
 
@@ -30,9 +32,7 @@ export class DrivingHUD extends Phaser.Scene {
   private progressVan!: Phaser.GameObjects.Image;
   private progressFill!: Phaser.GameObjects.Graphics;
   private progress = { x0: 0, x1: 0, y: 0 };
-  private toastText!: Phaser.GameObjects.Text;
-  private toastBox!: Phaser.GameObjects.Graphics;
-  private toastCard!: Phaser.GameObjects.Container;
+  private toaster!: Toast;
   private dialogCard?: Phaser.GameObjects.Container;
   private controlsCard?: Phaser.GameObjects.Container;
   private pedals!: PedalControls;
@@ -93,9 +93,7 @@ export class DrivingHUD extends Phaser.Scene {
       .setVisible(!isTouch);
 
     // notifications
-    this.toastText = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '34px', fontStyle: 'bold', color: '#ffe066', stroke: INK, strokeThickness: 6, align: 'center' }).setOrigin(0.5);
-    this.toastBox = this.add.graphics();
-    this.toastCard = this.add.container(W / 2, 170, [this.toastBox, this.toastText]).setAlpha(0).setDepth(160);
+    this.toaster = new Toast(this, 170);
 
     this.pedals = new PedalControls(this, isTouch);
 
@@ -227,15 +225,7 @@ export class DrivingHUD extends Phaser.Scene {
 
   // ------------------------------------------------------------------ messages
   private toast(text: string): void {
-    this.tweens.killTweensOf(this.toastCard);
-    this.toastText.setText(lig(text));
-    const w = this.toastText.width + 56;
-    const h = this.toastText.height + 26;
-    this.toastBox.clear().fillStyle(0x1a1428, 0.92).fillRect(-w / 2, -h / 2, w, h);
-    this.toastBox.lineStyle(4, 0xffd166, 1).strokeRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6);
-    this.toastCard.setAlpha(1).setY(170).setScale(0.6);
-    this.tweens.add({ targets: this.toastCard, scale: 1, duration: 260, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: this.toastCard, alpha: 0, y: 155, delay: 2000, duration: 500 });
+    this.toaster.show(text);
   }
 
   /** Speech card with the speaker's portrait (bottom of the screen, above the dial). */
@@ -299,40 +289,10 @@ export class DrivingHUD extends Phaser.Scene {
   }
 
   // ------------------------------------------------------------------ panels
-  private panel(title: string, lines: string[], buttons: { label: string; action: () => void; primary?: boolean }[]): Phaser.GameObjects.Container {
-    const { width: W, height: H } = this.scale;
-    const c = this.add.container(0, 0).setDepth(200);
-    const dim = this.add.rectangle(0, 0, W, H, 0x1a1428, 0.6).setOrigin(0).setInteractive();
-    const box = this.add.graphics();
-    const bh = Math.min(H - 20, 150 + lines.length * 34 + buttons.length * 66);
-    const bw = Math.min(W - 40, 560);
-    box.fillStyle(0x1a1428, 1).fillRect(W / 2 - bw / 2 - 6, H / 2 - bh / 2 - 6, bw + 12, bh + 12);
-    box.fillStyle(0xfff3c4, 1).fillRect(W / 2 - bw / 2, H / 2 - bh / 2, bw, bh);
-    box.lineStyle(3, 0xc9a227, 1).strokeRect(W / 2 - bw / 2 + 6, H / 2 - bh / 2 + 6, bw - 12, bh - 12);
-    c.add([dim, box]);
-    let y = H / 2 - bh / 2 + 46;
-    c.add(this.add.text(W / 2, y, lig(title), { fontFamily: FONT, fontSize: '36px', fontStyle: 'bold', color: INK }).setOrigin(0.5));
-    y += 50;
-    for (const l of lines) {
-      c.add(this.add.text(W / 2, y, lig(l), { fontFamily: FONT, fontSize: '22px', color: INK }).setOrigin(0.5));
-      y += 34;
-    }
-    y += 14;
-    for (const b of buttons) {
-      const btn = this.add.container(W / 2, y + 22);
-      const g = this.add.graphics().fillStyle(0x1a1428, 1).fillRect(-154, -28, 308, 56).fillStyle(b.primary ? 0xffd166 : 0xffe9a8, 1).fillRect(-150, -24, 300, 48).fillStyle(0xffffff, 0.4).fillRect(-150, -24, 300, 7);
-      const t = this.add.text(0, 0, b.label, { fontFamily: FONT, fontSize: '22px', fontStyle: 'bold', color: INK }).setOrigin(0.5);
-      btn.add([g, t]).setSize(300, 48).setInteractive({ useHandCursor: true });
-      btn.on('pointerdown', b.action);
-      btn.on('pointerover', () => btn.setScale(1.04));
-      btn.on('pointerout', () => btn.setScale(1));
-      c.add(btn);
-      y += 66;
-    }
-    return c;
+  private panel(title: string, lines: string[], buttons: PanelButton[]): Phaser.GameObjects.Container {
+    return pixelPanel(this, title, lines, buttons);
   }
 
-  /** The comic page that introduces the next level, then the level itself. */
   private showNextIntro(r: DriveResult): void {
     this.closeOverlay();
     this.overlay = storyPage(this, r.nextIntro!, 'Continuer  ▶', () => this.goNext(r));
@@ -340,7 +300,7 @@ export class DrivingHUD extends Phaser.Scene {
 
   private goNext(r: DriveResult): void {
     if (r.next && this.game3.startLevel(r.next)) return;
-    this.toast('Le niveau 4 arrive bientôt !');
+    this.toast('Le niveau suivant arrive bientôt !');
     this.endPanel(r); // the next level does not exist yet: back to the end screen
   }
 

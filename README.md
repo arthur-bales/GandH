@@ -192,4 +192,60 @@ Chromium headless tourne au ralenti ; le test attend donc en temps de jeu.
 
 Un niveau choisit son image avec `story.outroImage`. `story.outroLayout` ({x, y, buttonsY}, en fractions de l'image) indique où placer le bloc de stats et les boutons. L'écran est commun aux niveaux de plateforme et de conduite (`src/ui/EndScreen.ts`).
 
-`story.nextIntroImage` (niveau 3 : `story_level4`, `art/source/ui/story_level4.jpg`) ajoute une page illustrée (`storyPage` dans `src/ui/EndScreen.ts`) entre l'écran de fin et le niveau suivant : « Niveau suivant » ouvre la page, « Continuer » lance le niveau 4. Tant que le niveau 4 n'existe pas, « Continuer » affiche « Le niveau 4 arrive bientôt ! » et revient à l'écran de fin.
+`story.nextIntroImage` (niveau 3 : `story_level4`, `art/source/ui/story_level4.jpg`) ajoute une page illustrée (`storyPage` dans `src/ui/EndScreen.ts`) entre l'écran de fin et le niveau suivant : « Niveau suivant » ouvre la page, « Continuer » lance le niveau 4.
+
+## Niveau 4 — Le canapé de la discorde (boss : le chihuahua)
+
+`src/levels/level4.ts` : combat de boss dans le salon. Un seul écran à caméra fixe, avec un sol plat et des murs invisibles à gauche et à droite. Le canapé est un décor : les personnages passent devant.
+
+**Déroulé**
+
+1. Intro : le chihuahua est perché sur le canapé (« Personne ne monte sur MON canapé ! »). Il saute, Harley répond « Wouf ! », puis la barre « LE CHIHUAHUA » apparaît et « COMBAT ! » s'affiche. L'intro se passe avec Espace ou B après une seconde.
+2. Combat : le chihuahua a 8 PV (`BOSS.maxHealth` dans `src/config/boss.ts`) et Harley ses 3 cœurs.
+3. Victoire : animation de mort, « Le salon est à nouveau à Harley ! », Harley remonte sur son canapé. Le niveau 4 est validé et le niveau 5 débloqué. Comme le niveau 5 n'existe pas encore, « Niveau suivant » affiche « La suite arrive bientôt ! ».
+4. Défaite : « Harley est K.O. ! ». « Réessayer » remet tout à zéro.
+
+**Contrôles** : ceux de Harley, sans nouveau bouton.
+
+- ←/→ (ou les boutons ◀ ▶) pour bouger, Espace (ou SAUT) pour sauter.
+- B (ou ABOYER) pour attaquer : l'aboiement existant devient l'attaque.
+- Sauter sur la tête du chihuahua compte aussi.
+- Les coups ne portent que quand il est vulnérable : essoufflé après une charge, après une morsure, ou pendant qu'il fanfaronne. Sinon : « Même pas mal ! ».
+
+**IA** (`src/boss/ChihuahuaAI.ts`) : machine à états idle / approach / windup → charge → skid → recovery / biteWindup → bite → biteRecover / taunt / hurt / dead.
+
+- Charge : annoncée environ 1 s à l'avance (accroupi, tremblant, « ! » rouge, grognement). On l'esquive en sautant. Contre un mur : « BONK », il reste sonné plus longtemps.
+- Morsure : annoncée (« ! » jaune). On l'esquive en reculant.
+- Provocation : une ouverture pour Harley.
+- À 4 PV, il devient furieux : plus rapide, et il enchaîne deux charges, chacune annoncée.
+
+**Modules**
+
+- `src/scenes/BossScene.ts` (Level4Scene générique) : intro, victoire, défaite.
+- `src/boss/BossArena.ts` : le salon et ses limites.
+- `src/boss/ChihuahuaBoss.ts` : sprite, animations et retours visuels.
+- `src/boss/ChihuahuaAI.ts`.
+- `src/boss/BossFightController.ts` : coups, dégâts et collisions.
+- `src/ui/BossHealthBar.ts`.
+- `src/scenes/BossHUD.ts` : cœurs, barre, aide, pause, panneaux de fin, boutons tactiles. Sur mobile, les boutons Creuser, Flairer et Changer sont masqués, et l'arène s'arrête avant les boutons pour qu'ils ne cachent jamais les personnages.
+
+**Assets** : `python3 tools/process_boss.py` (`npm run boss`) traite `art/source/boss/`.
+
+- `chihuahua_sheet.jpg` : planche de 4 lignes × 6 images, sur un faux damier détouré.
+  - Les lignes sont : repos, course, attaque, mort.
+  - Les images sont alignées sur le collier, pieds sur une même ligne.
+  - Résultat : `public/assets/characters/chihuahua/chihuahua.webp`, en cases de 210×180.
+  - Seules les vraies images de la planche sont utilisées. La charge reprend la course en accéléré. L'élan et la morsure sont les images 12-13 et 14-15 de la ligne d'attaque.
+- `living_room.jpg` : les retouches suivantes ont été faites.
+  - Accoudoir fantôme effacé à gauche.
+  - Raccord du papier peint recalé.
+  - Taches supprimées.
+  - Bande latérale raccordable (`living_room_side.webp`) pour les écrans larges.
+
+**Test** : `node tests/level4.cjs` (`npm run playtest:level4`), 68 vérifications.
+
+- Animations, télégraphe de la charge (≥ 0,6 s), dégâts et esquives de la charge et de la morsure.
+- Attaques de Harley, barre de vie, rage, mort, victoire et sauvegarde, défaite et réessai, pause.
+- Un combat complet joué par un « bot » avec les vrais contrôles.
+- Écran large, et tactile sur iPhone.
+

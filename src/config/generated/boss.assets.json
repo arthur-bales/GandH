@@ -1,0 +1,53 @@
+{
+  "chihuahua": {
+    "file": "assets/characters/chihuahua/chihuahua.webp",
+    "frameWidth": 210,
+    "frameHeight": 180,
+    "columns": 6,
+    "anchor": {
+      "x": 0.5815,
+      "y": 0.9667
+    },
+    "animations": {
+      "idle": {
+        "start": 0,
+        "frames": 6
+      },
+      "run": {
+        "start": 6,
+        "frames": 6
+      },
+      "attack": {
+        "start": 12,
+        "frames": 6
+      },
+      "death": {
+        "start": 18,
+        "frames": 6
+      }
+    },
+    "standing": {
+      "width": 165,
+      "height": 167
+    },
+    "sourceScale": 0.5
+  },
+  "room": {
+    "file": "assets/boss/living_room.webp",
+    "w": 1288,
+    "h": 719,
+    "floorTop": 562,
+    "tableLeft": 118,
+    "tableRight": 1176,
+    "couch": {
+      "left": 190,
+      "right": 1155,
+      "seat": 484
+    }
+  },
+  "side": {
+    "file": "assets/boss/living_room_side.webp",
+    "w": 108,
+    "h": 719
+  }
+}

@@ -4,7 +4,7 @@ import { VirtualInput } from '../input/VirtualInput';
 import { CHARACTERS, type CharacterId } from '../config/characters';
 import { SPRITE_MANIFESTS, textureKey } from '../config/animations';
 
-type ButtonId = 'left' | 'right' | 'jump' | 'interact' | 'switchCharacter' | 'bark' | 'sniff' | 'pause';
+export type ButtonId = 'left' | 'right' | 'jump' | 'interact' | 'switchCharacter' | 'bark' | 'sniff' | 'pause';
 
 interface Button {
   id: ButtonId;
@@ -36,7 +36,11 @@ interface Button {
  */
 export class TouchControls {
   private buttons: Button[] = [];
+  /** Buttons a level does not use (boss fight: no dig, sniff or switch). */
+  private hidden = new Set<ButtonId>();
   private pausePrev = false;
+  /** The pause button was tapped (a quick tap can fall between two frames). */
+  private pauseTapped = false;
   private switchBtn!: Button;
   private portrait?: Phaser.GameObjects.Image;
   private switchName!: Phaser.GameObjects.Text;
@@ -144,9 +148,22 @@ export class TouchControls {
     b.gfx.setScale(b.held ? 0.94 : 1);
   }
 
+  /** Removes buttons the level does not use; they never come back with setTouch / setDogMode. */
+  hideButtons(ids: ButtonId[]): void {
+    for (const id of ids) this.hidden.add(id);
+    for (const b of this.buttons) if (this.hidden.has(b.id)) b.gfx.setVisible(false);
+  }
+
+  /** Screen position and radius of a button (layout of the boss arena, tests). */
+  buttonArea(id: ButtonId): { x: number; y: number; r: number; visible: boolean } | undefined {
+    const b = this.buttons.find((k) => k.id === id);
+    return b && { x: b.x, y: b.y, r: b.r, visible: b.gfx.visible };
+  }
+
   /** Dog-only buttons, and the context icon of the interact button (hand / shovel). */
   setDogMode(isDog: boolean): void {
     for (const b of this.buttons) {
+      if (this.hidden.has(b.id)) continue;
       if (b.dogOnly) b.gfx.setVisible(this.isTouch && isDog);
       if (b.id === 'interact') {
         b.label?.setText(isDog ? '⛏' : '✋');
@@ -158,19 +175,31 @@ export class TouchControls {
 
   /** Hidden when the level has a single playable character. */
   setSwitchVisible(on: boolean): void {
-    this.switchBtn.gfx.setVisible(on);
+    this.switchBtn.gfx.setVisible(on && !this.hidden.has('switchCharacter'));
   }
 
   setTouch(isTouch: boolean): void {
     this.isTouch = isTouch;
-    for (const b of this.buttons) if (b.touchOnly && !b.dogOnly) b.gfx.setVisible(isTouch);
+    for (const b of this.buttons) if (b.touchOnly && !b.dogOnly && !this.hidden.has(b.id)) b.gfx.setVisible(isTouch);
+    this.onTouchChange?.(isTouch);
+  }
+
+  /** The device turned out to be a touch screen (first touch): the HUD adapts its texts. */
+  onTouchChange?: (isTouch: boolean) => void;
+
+  get touch(): boolean {
+    return this.isTouch;
   }
 
   /** Registers taps as they happen (not only the held state polled each frame). */
   private listenTaps(): void {
     const onDown = (p: Phaser.Input.Pointer) => {
       if (!this.enabled) return;
-      for (const b of this.buttons) if (b.id !== 'pause' && b.gfx.visible && this.hit(b, p.x, p.y)) VirtualInput.taps.add(b.id);
+      for (const b of this.buttons) {
+        if (!b.gfx.visible || !this.hit(b, p.x, p.y)) continue;
+        if (b.id === 'pause') this.pauseTapped = true;
+        else VirtualInput.taps.add(b.id);
+      }
     };
     this.scene.input.on('pointerdown', onDown);
     this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scene.input.off('pointerdown', onDown));
@@ -202,7 +231,12 @@ export class TouchControls {
       if (b.id === 'pause') pauseHeld = held;
       else VirtualInput[b.id] = held;
     }
-    if (pauseHeld && !this.pausePrev) this.onPause?.();
+    if ((pauseHeld && !this.pausePrev) || this.pauseTapped) {
+      this.pauseTapped = false;
+      this.pausePrev = true; // the same press, still held next frame, does not count twice
+      this.onPause?.();
+      return;
+    }
     this.pausePrev = pauseHeld;
   }
 

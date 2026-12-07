@@ -5,6 +5,7 @@ import { FONT } from '../config/gameConfig';
 import { bus, EV } from '../core/events';
 import { CHARACTER_ORDER, CHARACTERS, type CharacterId } from '../config/characters';
 import { TouchControls } from '../ui/TouchControls';
+import { drawHearts } from '../ui/Hearts';
 import type { GameScene } from './GameScene';
 
 interface LevelResult {
@@ -180,16 +181,7 @@ export class UIScene extends Phaser.Scene {
   private setHealth(id: CharacterId, hp: number, max: number, animate: boolean): void {
     const row = this.hearts.get(id);
     if (!row) return;
-    row.g.clear();
-    for (let i = 0; i < max; i++) {
-      const x = 134 + i * 24;
-      const full = i < hp;
-      row.g.fillStyle(full ? 0xe63946 : 0x1a1428, full ? 1 : 0.55);
-      const r = 8;
-      row.g.fillCircle(x - r / 2, row.y - 2, r / 2 + 1).fillCircle(x + r / 2, row.y - 2, r / 2 + 1);
-      row.g.fillTriangle(x - r - 0.5, row.y - 0.5, x + r + 0.5, row.y - 0.5, x, row.y + r + 1);
-      if (full) row.g.fillStyle(0xff8a95, 0.9).fillCircle(x - r / 2 - 1, row.y - 4, 1.8);
-    }
+    drawHearts(row.g, 134, row.y, hp, max);
     if (animate) this.tweens.add({ targets: row.g, alpha: { from: 0.2, to: 1 }, duration: 420, yoyo: false, ease: 'Cubic.easeOut' });
   }
 

@@ -1,0 +1,28 @@
+import type { BossLevelDefinition } from './types';
+
+/**
+ * Niveau 4 — « Le canapé de la discorde ». Back home, a very muscular chihuahua
+ * has taken the couch. Harley gets it back. The fight itself (moves, timings,
+ * health) is tuned in src/config/boss.ts.
+ */
+export const level4: BossLevelDefinition = {
+  kind: 'boss',
+  id: 'level4',
+  name: 'Le canapé de la discorde',
+  story: {
+    intro: [
+      { who: 'boss', text: 'Personne ne monte sur MON canapé !' },
+      { who: 'dog', text: 'Wouf ! (C’est ce qu’on va voir.)' },
+    ],
+    taunts: ['C’est MON canapé !', 'Même pas peur !', 'Viens là, la serpillière !', 'T’as vu ces muscles ?', 'Trop lent, le toutou !', 'Grrr… Je suis le roi !'],
+    help: {
+      keys: 'Saute (Espace) par-dessus ses charges · Aboie (B) quand il est essoufflé ★',
+      touch: 'Saute par-dessus ses charges · ABOIE quand il est essoufflé ★',
+    },
+    outroTitle: 'Le salon est à nouveau à Harley !',
+    outro: ['Le chihuahua fait la sieste… par terre !'],
+    defeatTitle: 'Harley est K.O. !',
+    defeat: 'Il garde son canapé… pour l’instant !',
+  },
+  next: 'level5',
+};
