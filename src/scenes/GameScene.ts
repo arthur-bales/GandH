@@ -24,6 +24,15 @@ import type { HintDone } from '../levels/types';
 
 const MAX_DT = 1 / 30;
 
+/** What the end-of-level screen shows. */
+export interface LevelResult {
+  collected: number;
+  total: number;
+  time: number;
+  title?: string;
+  lines?: string[];
+}
+
 export class GameScene extends Phaser.Scene {
   level!: BuiltLevel;
   chars!: CharacterManager;
@@ -43,6 +52,8 @@ export class GameScene extends Phaser.Scene {
   introOpen = false;
   /** Story intro already shown for this level (survives UI rebuilds, reset on restart). */
   introShown = false;
+  /** End-of-level result once announced (the HUD shows it again if it is rebuilt, e.g. on rotation). */
+  result?: LevelResult;
 
   constructor() {
     super('Game');
@@ -57,6 +68,7 @@ export class GameScene extends Phaser.Scene {
     this.switched = false;
     this.missingWarned = false;
     this.introOpen = false;
+    this.result = undefined;
   }
 
   create(): void {
@@ -112,7 +124,10 @@ export class GameScene extends Phaser.Scene {
 
     VirtualInput.reset();
     this.startTime = this.time.now;
-    if (!this.scene.isActive('UI')) this.scene.launch('UI');
+    // the HUD is rebuilt for every level start: its layout depends on the level
+    // (playable characters, switch button, story card, hints waiting for it)
+    this.scene.stop('UI');
+    this.scene.launch('UI');
     bus.emit(EV.levelReady, def.name);
     bus.emit(EV.activeCharacterChanged, this.chars.active.id);
     bus.emit(EV.biscuitsChanged, this.collectibles.collected, total);
@@ -210,6 +225,7 @@ export class GameScene extends Phaser.Scene {
     const cam = this.cameras.main;
     for (const p of this.level.parallax) p.obj.tilePositionX = cam.scrollX * p.factor;
     for (const f of this.level.onCamera) f(cam);
+    this.level.culler.update(cam);
     updateHighlights(this);
     for (const s of this.level.signs) s.update(active.x, active.y);
     this.updatePlates();
@@ -322,14 +338,18 @@ export class GameScene extends Phaser.Scene {
     const story = def.story;
     const time = (this.time.now - this.startTime) / 1000;
     Progress.complete(def.id, { biscuits: this.collectibles.collected, total: this.collectibles.total, time }, def.next);
-    const result = { collected: this.collectibles.collected, total: this.collectibles.total, time, title: story?.outroTitle, lines: story?.outro };
+    const result: LevelResult = { collected: this.collectibles.collected, total: this.collectibles.total, time, title: story?.outroTitle, lines: story?.outro };
+    const announce = () => {
+      this.result = result;
+      bus.emit(EV.levelComplete, result);
+    };
     if (this.level.vehicle) {
       this.departure(this.level.vehicle, story?.outroTitle);
-      this.time.delayedCall(3600, () => bus.emit(EV.levelComplete, result));
+      this.time.delayedCall(3600, announce);
       return;
     }
     this.celebrate();
-    bus.emit(EV.levelComplete, result);
+    announce();
   }
 
   /**

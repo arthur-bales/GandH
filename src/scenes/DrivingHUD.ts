@@ -40,6 +40,8 @@ export class DrivingHUD extends Phaser.Scene {
   private paused = false;
   private pauseBtn!: Phaser.GameObjects.Container;
   private shownSpeed = 0;
+  /** What the speedometer / progress bar show now (redrawn only on change). */
+  private drawn = { needle: NaN, over: false, fill: NaN };
 
   constructor() {
     super('DriveUI');
@@ -57,6 +59,7 @@ export class DrivingHUD extends Phaser.Scene {
     this.dialogCard = undefined;
     this.controlsCard = undefined;
     this.limit = null;
+    this.drawn = { needle: NaN, over: false, fill: NaN };
 
     // --- biscuits (top-left, same pill as the platformer levels)
     const pill = this.add.graphics();
@@ -138,7 +141,8 @@ export class DrivingHUD extends Phaser.Scene {
     const g = this.game3;
     if (g?.collectibles) this.biscuitText.setText(`${g.collectibles.collected} / ${g.collectibles.total}`);
     if (g?.enemies) this.koText.setText(`${g.enemies.knocked} / ${g.enemies.total}`);
-    if (this.scene.isPaused('Drive')) this.togglePause();
+    if (g?.result) this.showComplete(g.result); // rebuilt on the end screen (rotation): show it again
+    else if (this.scene.isPaused('Drive')) this.togglePause();
   }
 
   // ------------------------------------------------------------------ widgets
@@ -214,13 +218,21 @@ export class DrivingHUD extends Phaser.Scene {
     const maxKmh = KMH(DRIVING.vehicle.maxSpeed);
     const a = this.dialAngle(this.shownSpeed, maxKmh);
     const over = this.limit !== null && kmh > this.limit;
-    this.dial.clear().lineStyle(5, over ? 0xe63946 : 0xff8a3d, 1).lineBetween(0, 0, Math.cos(a) * 50, Math.sin(a) * 50).fillStyle(0xfff3c4, 1).fillCircle(0, 0, 7);
-    this.speedText.setText(String(Math.round(this.shownSpeed))).setColor(over ? '#ff6b6b' : '#ffffff');
+    // texts and shapes are only redrawn when what they show changes: re-rendering a
+    // Text (and uploading its texture) every frame is costly on phones
+    const needle = Math.round(a * 200);
+    if (needle !== this.drawn.needle || over !== this.drawn.over) {
+      this.dial.clear().lineStyle(5, over ? 0xe63946 : 0xff8a3d, 1).lineBetween(0, 0, Math.cos(a) * 50, Math.sin(a) * 50).fillStyle(0xfff3c4, 1).fillCircle(0, 0, 7);
+    }
+    if (over !== this.drawn.over) this.speedText.setColor(over ? '#ff6b6b' : '#ffffff');
+    this.speedText.setText(String(Math.round(this.shownSpeed))); // no-op when unchanged
     // trip progress
     const p = Phaser.Math.Clamp((g.van.x - g.def.startX) / (g.def.house.stopX - g.def.startX), 0, 1);
     const P = this.progress;
+    const fill = Math.max(10, Math.round((P.x1 - P.x0) * p));
     this.progressVan.x = P.x0 + (P.x1 - P.x0) * p;
-    this.progressFill.clear().fillStyle(0xffd166, 1).fillRoundedRect(P.x0, P.y - 4, Math.max(10, (P.x1 - P.x0) * p), 8, 4);
+    if (fill !== this.drawn.fill) this.progressFill.clear().fillStyle(0xffd166, 1).fillRoundedRect(P.x0, P.y - 4, fill, 8, 4);
+    this.drawn = { needle, over, fill };
   }
 
   // ------------------------------------------------------------------ messages

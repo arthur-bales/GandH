@@ -61,6 +61,8 @@ export class BossScene extends Phaser.Scene {
   private harleyBubble?: Phaser.GameObjects.Container;
   private hopPending = false;
   private introJump?: Phaser.Tweens.Tween;
+  /** Victory / defeat result once announced (the HUD shows it again if it is rebuilt, e.g. on rotation). */
+  result?: BossResult;
 
   constructor() {
     super('Boss');
@@ -76,6 +78,7 @@ export class BossScene extends Phaser.Scene {
     this.harleyBubble = undefined;
     this.hopPending = false;
     this.introJump = undefined;
+    this.result = undefined;
   }
 
   create(): void {
@@ -117,7 +120,13 @@ export class BossScene extends Phaser.Scene {
     this.fight.onHarleyDown = () => this.defeat();
 
     this.input2 = new InputManager(this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.input2.destroy());
+    // window resized / phone rotated: keep the room centred in the new view
+    const onResize = () => this.cameras.main.centerOn(A.width / 2, A.height / 2);
+    this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, onResize);
+      this.input2.destroy();
+    });
     VirtualInput.reset();
     this.cameras.main.fadeIn(400, 43, 35, 64);
 
@@ -300,9 +309,10 @@ export class BossScene extends Phaser.Scene {
     this.time.delayedCall(3600, () => {
       if (this.hopPending) this.walkTo = null;
     });
-    this.time.delayedCall(5200, () =>
-      bus.emit(EV.levelComplete, this.result(true, this.def.story.outroTitle, this.def.story.outro)),
-    );
+    this.time.delayedCall(5200, () => {
+      this.result = this.makeResult(true, this.def.story.outroTitle, this.def.story.outro);
+      bus.emit(EV.levelComplete, this.result);
+    });
   }
 
   private hopOnCouch(): void {
@@ -357,10 +367,13 @@ export class BossScene extends Phaser.Scene {
       this.tweens.add({ targets: this.boss, lift: 14, duration: 150, yoyo: true, repeat: 2, ease: 'Quad.easeOut' });
       Sfx.play(this, 'defeat');
     });
-    this.time.delayedCall(2600, () => bus.emit(EV.gameOver, this.result(false, this.def.story.defeatTitle, [this.def.story.defeat])));
+    this.time.delayedCall(2600, () => {
+      this.result = this.makeResult(false, this.def.story.defeatTitle, [this.def.story.defeat]);
+      bus.emit(EV.gameOver, this.result);
+    });
   }
 
-  private result(won: boolean, title: string, lines: string[]): BossResult {
+  private makeResult(won: boolean, title: string, lines: string[]): BossResult {
     return {
       won,
       time: this.simTime - this.startTime,

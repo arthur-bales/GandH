@@ -14,8 +14,12 @@ export class EngineSound {
   private filter?: BiquadFilterNode;
 
   constructor(private scene: Phaser.Scene) {
-    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.stop());
-    scene.events.on(Phaser.Scenes.Events.PAUSE, () => this.setLevel(0));
+    const mute = () => this.setLevel(0);
+    scene.events.on(Phaser.Scenes.Events.PAUSE, mute);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      scene.events.off(Phaser.Scenes.Events.PAUSE, mute); // the scene's emitter outlives restarts
+      this.stop();
+    });
   }
 
   private start(): boolean {
@@ -70,6 +74,6 @@ export class EngineSound {
     } catch {
       /* already stopped */
     }
-    this.ctx = undefined;
+    this.ctx = this.osc = this.sub = this.gain = this.filter = undefined;
   }
 }

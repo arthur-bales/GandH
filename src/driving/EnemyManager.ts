@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { DRIVING } from '../config/driving';
-import { FONT } from '../config/gameConfig';
+import { FONT, GAME_HEIGHT } from '../config/gameConfig';
 import { ROAD, villainFrame } from '../config/road';
 import { Sfx } from '../audio/Sfx';
 import type { DrivingEnemyDef } from '../levels/types';
@@ -23,6 +23,8 @@ export class Protester {
   /** Knocked over: never collides again. */
   hit = false;
   private x0: number;
+  /** Feet line: the bobbing / scared hops always start from it (no drift). */
+  private readonly y0: number;
   private timer = 0;
   private bob?: Phaser.Tweens.Tween;
   private shoutTimer: number;
@@ -30,6 +32,7 @@ export class Protester {
   constructor(private scene: Phaser.Scene, public def: DrivingEnemyDef, y: number, index: number) {
     const V = ROAD.manifest.villain;
     this.x0 = def.x;
+    this.y0 = y;
     const pose = def.pose ?? (index % 2 ? 'sign_small' : 'sign_tall');
     this.sprite = scene.add
       .sprite(def.x, y, ROAD.villain, villainFrame(def.kind === 'static' ? pose : 'push'))
@@ -51,8 +54,8 @@ export class Protester {
   /** Placard waving / stamping on the spot. */
   private startBob(): void {
     this.bob?.stop();
-    this.sprite.setAngle(-2);
-    this.bob = this.scene.tweens.add({ targets: this.sprite, angle: 2, y: this.sprite.y - 3, duration: 420 + Math.random() * 120, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.sprite.setAngle(-2).setY(this.y0);
+    this.bob = this.scene.tweens.add({ targets: this.sprite, angle: 2, y: this.y0 - 3, duration: 420 + Math.random() * 120, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
   update(dt: number, van: VehicleController): void {
@@ -118,9 +121,9 @@ export class Protester {
     this.state = 'scared';
     this.timer = freeze;
     this.bob?.stop();
-    this.sprite.stop().setFrame(villainFrame('push')).setAngle(0);
-    const y = this.sprite.y;
-    this.scene.tweens.add({ targets: this.sprite, y: y - 34, duration: 160, yoyo: true, ease: 'Quad.easeOut', onComplete: () => this.sprite.setY(y) });
+    this.sprite.stop().setFrame(villainFrame('push')).setAngle(0).setY(this.y0);
+    const y = this.y0;
+    this.scene.tweens.add({ targets: this.sprite, y: y - 34, duration: 160, yoyo: true, ease: 'Quad.easeOut', onComplete: () => !this.hit && this.sprite.setY(y) });
     this.mark('!', '#ffe066');
   }
 
@@ -130,7 +133,7 @@ export class Protester {
     this.state = 'blocked';
     this.timer = 0.8;
     this.bob?.stop();
-    this.sprite.stop().setFrame(villainFrame('push')).setAngle(0);
+    this.sprite.stop().setFrame(villainFrame('push')).setAngle(0).setY(this.y0);
     this.mark('Hé !', '#ffffff');
   }
 
@@ -151,25 +154,32 @@ export class Protester {
     this.state = 'down';
     this.bob?.stop();
     const s = this.sprite;
+    this.scene.tweens.killTweensOf(s); // a scared hop must not pull him back down mid-flight
     s.stop().setFrame(villainFrame('shout')).setDepth(DRIVE_DEPTH.effects - 1);
     const vx = vanSpeed * 0.9 + 260;
     const vy = -(560 + vanSpeed * 0.45);
     const spin = Phaser.Math.Between(540, 900) * (Math.random() < 0.5 ? 1 : -1);
     const g = 1700;
     const start = { x: s.x, y: s.y };
-    let t = 0;
-    const ev = this.scene.time.addEvent({
-      delay: 16,
-      loop: true,
-      callback: () => {
-        t += 0.016;
+    const angle0 = s.angle;
+    // ballistic flight driven by elapsed time: same trajectory whatever the frame rate
+    this.scene.tweens.addCounter({
+      from: 0,
+      to: 1.6,
+      duration: 1600,
+      onUpdate: (tw) => {
+        if (!s.active) return;
+        const t = tw.getValue() ?? 0;
         s.setPosition(start.x + vx * t, start.y + vy * t + 0.5 * g * t * t - 40 * t);
-        s.angle += spin * 0.016;
-        if (t > 1.6) {
-          ev.remove();
+        s.setAngle(angle0 + spin * t);
+        if (s.y > GAME_HEIGHT + HEIGHT * 2) {
+          // fell out of the screen: gone
+          this.scene.tweens.killTweensOf(s);
           s.destroy();
+          tw.stop();
         }
       },
+      onComplete: () => s.active && s.destroy(),
     });
     this.scene.tweens.add({ targets: s, scale: SCALE * 0.8, alpha: { from: 1, to: 0 }, duration: 600, delay: 900 });
     this.burst(start.x - 10, start.y - HEIGHT * 0.55);

@@ -16,7 +16,8 @@
     "road": "python3 tools/process_road.py",
     "playtest:road3": "node tests/road3.cjs",
     "boss": "python3 tools/process_boss.py",
-    "playtest:level4": "node tests/level4.cjs"
+    "playtest:level4": "node tests/level4.cjs",
+    "playtest:regressions": "node tests/regressions.cjs"
   },
   "dependencies": {
     "@fontsource/pixelify-sans": "^5.3.0",
