@@ -8,6 +8,7 @@ import { FOREST } from './forest';
 import buttons from './generated/buttons.json';
 import { ROAD } from './road';
 import { BOSS_ASSETS } from './boss';
+import { SOUND_FILES, soundKey } from './sounds';
 
 export type AssetEntry =
   | { type: 'spritesheet'; key: string; url: string; frameWidth: number; frameHeight: number }
@@ -58,6 +59,8 @@ export function buildAssetList(): AssetEntry[] {
   list.push({ type: 'image', key: BOSS_ASSETS.room, url: B.room.file });
   list.push({ type: 'image', key: BOSS_ASSETS.roomSide, url: B.side.file });
   list.push({ type: 'spritesheet', key: BOSS_ASSETS.chihuahua, url: B.chihuahua.file, frameWidth: B.chihuahua.frameWidth, frameHeight: B.chihuahua.frameHeight });
+  // recorded sound effects (cut by tools/process_sounds.py)
+  for (const f of SOUND_FILES) list.push({ type: 'audio', key: soundKey(f), url: [`assets/sounds/${f}.mp3`] });
   // Future files: collectibles/, objects/, backgrounds/, effects/, ui/ (assets/...)
   // e.g. list.push({ type: 'image', key: 'biscuit', url: 'assets/collectibles/biscuit.webp' });
   return list;

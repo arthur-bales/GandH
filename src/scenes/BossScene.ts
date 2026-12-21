@@ -160,7 +160,7 @@ export class BossScene extends Phaser.Scene {
           this.boss.lift = 0;
           this.boss.play('recover', true);
           this.boss.dust(6);
-          Sfx.play(this, 'land');
+          Sfx.play(this, 'thud');
           this.cameras.main.shake(180, 0.007);
         },
       });
