@@ -87,7 +87,7 @@ src/
   systems/      changement de personnage, caméra, collecte, interactions
   levels/       format de niveau (compatible objets Tiled), thèmes, niveau de test, LevelLoader
   scenes/       Boot, Game, UI (HUD + tactile + pause), AnimViewer
-public/assets/  characters/ collectibles/ objects/ backgrounds/ effects/ ui/
+public/assets/  characters/ collectibles/ objects/ backgrounds/ effects/ sounds/ ui/
 ```
 
 Un niveau est une pure donnée (`LevelDefinition`) : thème/tileset, plateformes, objets, liens
@@ -126,7 +126,11 @@ Checklist :
 
 ## Sons
 
-Effets sonores synthétisés en WebAudio (`src/audio/Sfx.ts`) : biscuit, saut, rebond (champignon), creuser, aboyer. Aucun fichier audio requis ; pour utiliser un vrai son, charger un asset audio nommé `sfx_<nom>` (ex. `sfx_bark`). Option « Son » dans le menu pause (mémorisée). La musique sera ajoutée séparément.
+La plupart des effets sont de vrais enregistrements (`public/assets/sounds/`), listés avec leur volume dans `src/config/sounds.ts` : aboiements, biscuit croqué, creusement, portière, moteur, crissement des pneus, klaxon, coups… Quand un effet a plusieurs prises, elles alternent. Un effet sans enregistrement ou dont le fichier n'a pas pu être chargé est synthétisé en WebAudio (`src/audio/Sfx.ts`).
+
+Les enregistrements d'origine sont dans `art/source/sounds/` ; `npm run sounds` les découpe et égalise leur volume (nécessite `ffmpeg` et `numpy`). Les auteurs et les licences sont dans [`public/assets/sounds/CREDITS.md`](public/assets/sounds/CREDITS.md) : une partie des sons (CC BY 4.0) doit être créditée, ce fichier doit donc rester avec le jeu.
+
+Option « Son » dans le menu pause (mémorisée). La musique sera ajoutée séparément.
 
 ## Niveau 2 — Retrouver le Trafic
 
@@ -167,7 +171,7 @@ Architecture réutilisable (`src/driving/`) :
 - `VehicleController` : physique du van, roues, suspension, effets, pilote automatique d'arrivée.
 - `EnemyManager` : manifestants statiques, « pacer » ou « marcher », collisions, éjection.
 - `DrivingInput` : clavier et pédales virtuelles.
-- `EngineSound` : son de moteur.
+- `EngineSound` : son de moteur (deux boucles enregistrées, ralenti et haut régime, selon la vitesse).
 
 Également :
 

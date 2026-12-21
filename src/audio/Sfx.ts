@@ -1,14 +1,14 @@
 import Phaser from 'phaser';
+import { RECORDINGS, soundKey } from '../config/sounds';
 
 /**
- * Sound effects. They are synthesised with the Web Audio API (retro blips and
- * noise bursts that match the pixel-art look), so the game needs no audio
- * file. To replace one with a real recording, load an audio asset under the
- * key `sfx_<name>` (e.g. `sfx_bark`): it is played instead of the synth.
+ * Sound effects. Most are real recordings, listed in `src/config/sounds.ts`.
+ * An effect without a recording, or whose file failed to load, is synthesised
+ * with the Web Audio API (retro blips and noise bursts).
  * Music will be a separate system.
  */
 export type SfxName =
-  | 'biscuit' | 'jump' | 'bounce' | 'dig' | 'bark' | 'engine' | 'bonk' | 'land' | 'skid' | 'honk' | 'flash'
+  | 'biscuit' | 'jump' | 'bounce' | 'dig' | 'bark' | 'engine' | 'bonk' | 'land' | 'door' | 'thud' | 'skid' | 'honk' | 'flash'
   | 'growl' | 'snap' | 'whoosh' | 'hit' | 'yelp' | 'hurt' | 'victory' | 'defeat';
 
 interface PlayOptions {
@@ -32,6 +32,10 @@ const log: SfxName[] = [];
 (window as unknown as { __sfxLog?: SfxName[] }).__sfxLog = log;
 
 const lastPlayed = new Map<SfxName, number>();
+/** Last take of each recording, so the same one is not played twice in a row. */
+const lastTake = new Map<SfxName, string>();
+/** Recordings being played: cut short when the player turns the sound off. */
+const playing = new Set<Phaser.Sound.BaseSound>();
 let noiseBuffer: AudioBuffer | null = null;
 let master: GainNode | null = null;
 
@@ -145,6 +149,10 @@ const SYNTH: Record<SfxName, (ctx: AudioContext, p: number, v: number) => void> 
     noise(ctx, 0, 0.12, 0.5 * v, 400, 0.8);
     tone(ctx, { type: 'sine', f0: 110, f1: 45, dur: 0.2, vol: 0.7 }, p, v);
   },
+  // van door closing
+  door: (ctx, p, v) => SYNTH.land(ctx, p, v),
+  // someone landing on their feet
+  thud: (ctx, p, v) => SYNTH.land(ctx, p, v),
   // tyres screeching (short, retriggered while braking)
   skid: (ctx, p, v) => {
     tone(ctx, { type: 'sawtooth', f0: 1250, f1: 1100, dur: 0.12, vol: 0.12, band: { freq: 2200, q: 6 } }, p, v);
@@ -213,6 +221,21 @@ const SYNTH: Record<SfxName, (ctx: AudioContext, p: number, v: number) => void> 
   },
 };
 
+/** Plays a take of the recorded effect. False when none is loaded. */
+function playRecording(scene: Phaser.Scene, name: SfxName, pitch: number, volume: number): boolean {
+  const loaded = (RECORDINGS[name]?.takes ?? []).filter((f) => scene.cache.audio.exists(soundKey(f)));
+  if (!loaded.length) return false;
+  const others = loaded.filter((f) => f !== lastTake.get(name));
+  const take = Phaser.Utils.Array.GetRandom(others.length ? others : loaded);
+  lastTake.set(name, take);
+  const sound = scene.sound.add(soundKey(take), { volume: volume * RECORDINGS[name]!.volume, rate: pitch * (RECORDINGS[name]!.pitch ?? 1) });
+  playing.add(sound);
+  sound.once(Phaser.Sound.Events.COMPLETE, () => sound.destroy());
+  sound.once(Phaser.Sound.Events.DESTROY, () => playing.delete(sound));
+  sound.play();
+  return true;
+}
+
 export const Sfx = {
   get muted(): boolean {
     return muted;
@@ -220,6 +243,7 @@ export const Sfx = {
 
   setMuted(on: boolean): void {
     muted = on;
+    if (on) for (const s of [...playing]) s.destroy();
     try {
       window.localStorage.setItem(STORAGE_KEY, on ? '1' : '0');
     } catch {
@@ -236,16 +260,17 @@ export const Sfx = {
     lastPlayed.set(name, now);
 
     const volume = opts.volume ?? 1;
-    const key = `sfx_${name}`;
-    if (scene.cache.audio.exists(key)) {
-      scene.sound.play(key, { volume: volume * 0.8, rate: opts.pitch ?? 1 });
-      return;
-    }
+    const pitch = opts.pitch ?? 1;
     const sm = scene.sound as Phaser.Sound.BaseSoundManager & { context?: AudioContext };
     const ctx = sm.context;
-    if (!ctx) return; // HTML5-audio fallback / no audio device: stay silent
+    if (!ctx) { // HTML5-audio fallback: no synth
+      if (!sm.locked) playRecording(scene, name, pitch, volume);
+      return;
+    }
     if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
     if (ctx.state !== 'running') return; // still locked: wait for the first key press / tap
-    SYNTH[name](ctx, opts.pitch ?? 1, volume);
+    const recorded = playRecording(scene, name, pitch, volume);
+    const synth = recorded ? RECORDINGS[name]?.synth ?? 0 : 1;
+    if (synth > 0) SYNTH[name](ctx, pitch, volume * synth);
   },
 };

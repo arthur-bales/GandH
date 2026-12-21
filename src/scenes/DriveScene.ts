@@ -277,7 +277,7 @@ export class DriveScene extends Phaser.Scene {
     const def = this.def;
     Progress.complete(def.id, { biscuits: this.collectibles.collected, total: this.collectibles.total, time, enemies: this.enemies.knocked }, def.next);
     bus.emit(EV.toast, def.story.outroTitle);
-    Sfx.play(this, 'land', { volume: 0.4 }); // door
+    Sfx.play(this, 'door');
     const door = this.road.door;
     const vw = this.van.displayWidth;
     const out: [CharacterId, number, number][] = [
