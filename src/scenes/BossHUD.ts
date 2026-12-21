@@ -115,7 +115,8 @@ export class BossHUD extends Phaser.Scene {
     const f = this.fight;
     if (f?.harley) drawHearts(this.hearts, 140, 42, f.harley.health, f.harley.def.maxHealth);
     if (f?.phase === 'fight') this.bar.show(BOSS.name, f.boss.health, f.boss.maxHealth);
-    if (this.scene.isPaused('Boss')) this.togglePause();
+    if (f?.result) this.showResult(f.result); // rebuilt on the end screen (rotation): show it again
+    else if (this.scene.isPaused('Boss')) this.togglePause();
   }
 
   update(): void {
