@@ -38,11 +38,6 @@ function check(name, ok, info = '') {
     const { Sfx } = await import('/src/audio/Sfx.ts');
     const scene = window.__game.scene.getScene('Game');
     const sm = scene.sound;
-    // listen to what the recordings really send to the speakers
-    const an = sm.context.createAnalyser();
-    an.fftSize = 2048;
-    sm.masterVolumeNode.connect(an);
-    const buf = new Float32Array(an.fftSize);
     const out = {};
     for (const [name, r] of Object.entries(RECORDINGS)) {
       const takes = new Set();
@@ -50,22 +45,39 @@ function check(name, ok, info = '') {
       for (let i = 0; i < r.takes.length; i++) {
         const before = new Set(sm.sounds);
         Sfx.play(scene, name);
-        const added = sm.sounds.filter((s) => !before.has(s));
-        added.forEach((s) => takes.add(s.key));
-        const end = performance.now() + 300;
-        while (performance.now() < end) {
-          an.getFloatTimeDomainData(buf);
-          for (const v of buf) peak = Math.max(peak, Math.abs(v));
-          await new Promise((res) => setTimeout(res, 15));
+        for (const s of sm.sounds.filter((x) => !before.has(x))) {
+          takes.add(s.key);
+          for (const v of s.audioBuffer.getChannelData(0)) peak = Math.max(peak, Math.abs(v) * s.currentConfig.volume);
+          s.destroy();
         }
-        added.forEach((s) => s.destroy());
+        await new Promise((res) => setTimeout(res, 60)); // the same effect is ignored for 45 ms
       }
       out[name] = { takes: takes.size, of: r.takes.length, peak: +peak.toFixed(2) };
     }
     return out;
   });
-  const bad = Object.entries(played).filter(([, p]) => p.peak < 0.05 || p.peak > 1 || p.takes < Math.min(2, p.of));
-  check('every effect plays its recordings, audible and not saturated', bad.length === 0, JSON.stringify(bad.length ? bad : Object.fromEntries(Object.entries(played).map(([k, p]) => [k, p.peak]))));
+  const bad = Object.entries(played).filter(([, p]) => p.peak < 0.1 || p.peak > 0.9 || p.takes < Math.min(2, p.of));
+  check('every effect plays its recordings, neither silent nor saturated', bad.length === 0, JSON.stringify(bad.length ? bad : Object.fromEntries(Object.entries(played).map(([k, p]) => [k, p.peak]))));
+
+  // listen to what really goes to the speakers, on a long sound (polling can miss a short one)
+  const live = await E(async () => {
+    const { Sfx } = await import('/src/audio/Sfx.ts');
+    const scene = window.__game.scene.getScene('Game');
+    const an = scene.sound.context.createAnalyser();
+    scene.sound.masterVolumeNode.connect(an);
+    const buf = new Float32Array(an.fftSize);
+    Sfx.play(scene, 'victory');
+    let peak = 0;
+    for (let i = 0; i < 60; i++) {
+      an.getFloatTimeDomainData(buf);
+      for (const v of buf) peak = Math.max(peak, Math.abs(v));
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    Sfx.setMuted(true);
+    Sfx.setMuted(false);
+    return peak;
+  });
+  check('the sound reaches the output', live > 0.03, live.toFixed(2));
 
   const ended = await E(async () => {
     const { Sfx } = await import('/src/audio/Sfx.ts');

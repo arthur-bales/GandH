@@ -15,7 +15,7 @@ SRC = ROOT / 'art/source/sounds'
 OUT = ROOT / 'public/assets/sounds'
 SR = 44100
 LEVEL = 0.25  # RMS of the loudest 50 ms of every sound
-PEAK = 0.9
+PEAK = 0.75
 
 HARLEY = '4-199261-A-0.wav'
 CHIHUAHUA = '5-208030-A-0.wav'
