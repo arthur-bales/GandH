@@ -68,6 +68,8 @@ export class DriveScene extends Phaser.Scene {
   private introTimers: Phaser.Time.TimerEvent[] = [];
   /** Shown once per level start (not again when the HUD is rebuilt). */
   introShown = false;
+  /** End-of-level result once announced (the HUD shows it again if it is rebuilt, e.g. on rotation). */
+  result?: DriveResult;
 
   constructor() {
     super('Drive');
@@ -85,6 +87,7 @@ export class DriveScene extends Phaser.Scene {
     this.introTimers = [];
     this.introShown = false;
     this.streaks = [];
+    this.result = undefined;
   }
 
   create(): void {
@@ -205,11 +208,15 @@ export class DriveScene extends Phaser.Scene {
     if (t <= 0 && this.streaks.length === 0) return;
     const W = this.scale.width;
     if (t > 0 && Math.random() < t * 0.9) this.streaks.push({ x: W + 20, y: Phaser.Math.Between(60, 470), len: Phaser.Math.Between(60, 180), v: Phaser.Math.Between(1500, 2600) });
+    g.lineStyle(2, 0xffffff, 0.35 * Math.max(0.2, t));
+    let n = 0;
     for (const s of this.streaks) {
       s.x -= s.v * dt;
-      g.lineStyle(2, 0xffffff, 0.35 * Math.max(0.2, t)).lineBetween(s.x, s.y, s.x + s.len, s.y);
+      if (s.x + s.len <= 0) continue; // off screen: dropped (compacted in place, no new array each frame)
+      g.lineBetween(s.x, s.y, s.x + s.len, s.y);
+      this.streaks[n++] = s;
     }
-    this.streaks = this.streaks.filter((s) => s.x + s.len > 0);
+    this.streaks.length = n;
   }
 
   private updateHints(): void {
@@ -317,7 +324,10 @@ export class DriveScene extends Phaser.Scene {
       layout: def.story.outroLayout,
       nextIntro: def.story.nextIntroImage,
     };
-    this.time.delayedCall(3600, () => bus.emit(EV.levelComplete, result));
+    this.time.delayedCall(3600, () => {
+      this.result = result;
+      bus.emit(EV.levelComplete, result);
+    });
   }
 
   private hearts(x: number, y: number): void {

@@ -18,7 +18,8 @@
     "boss": "python3 tools/process_boss.py",
     "playtest:sounds": "node tests/sounds.cjs",
     "sounds": "python3 tools/process_sounds.py",
-    "playtest:level4": "node tests/level4.cjs"
+    "playtest:level4": "node tests/level4.cjs",
+    "playtest:regressions": "node tests/regressions.cjs"
   },
   "dependencies": {
     "@fontsource/pixelify-sans": "^5.3.0",

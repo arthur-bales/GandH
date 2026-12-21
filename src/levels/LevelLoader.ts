@@ -15,6 +15,7 @@ import { BouncePad } from '../objects/BouncePad';
 import { DECOR_SETS, propInfo } from '../config/forest';
 import type { Activatable, Interactable } from '../objects/types';
 import type { Character } from '../characters/Character';
+import { StaticCuller } from '../utils/StaticCuller';
 
 /** Everything a loaded level exposes to the game systems. */
 export interface BuiltLevel {
@@ -39,6 +40,8 @@ export interface BuiltLevel {
   vehicle: Phaser.GameObjects.Image | null;
   /** Called every frame with the camera (illustrated backdrop parallax). */
   onCamera: ((cam: Phaser.Cameras.Scene2D.Camera) => void)[];
+  /** Static terrain and decor, hidden while off screen. */
+  culler: StaticCuller;
 }
 
 /** Display size of one terrain tile in world pixels. */
@@ -75,12 +78,13 @@ export class LevelLoader {
       hints: [],
       vehicle: null,
       onCamera: [],
+      culler: new StaticCuller(),
     };
     const skin = (name?: string) => LevelLoader.skin(def, name);
 
     LevelLoader.buildBackground(scene, def, level);
     def.platforms.forEach((p, i) => LevelLoader.buildPlatform(scene, def, p, level, i));
-    def.decor?.forEach((d) => LevelLoader.buildDecor(scene, def, d));
+    def.decor?.forEach((d) => LevelLoader.buildDecor(scene, def, d, level.culler));
     const v = def.exitVehicle;
     if (v && scene.textures.exists(v.key)) {
       // drawn as is (no decor tint): it is the family's own van
@@ -196,19 +200,20 @@ export class LevelLoader {
     const k = def.theme.tileset;
     const style = p.style ?? 'ground';
     const sprite = LevelLoader.skin(def, p.sprite);
+    const cull = level.culler;
     if (sprite) {
-      LevelLoader.drawSpritePlatform(scene, p, sprite);
+      cull.add(LevelLoader.drawSpritePlatform(scene, p, sprite));
     } else if (def.theme.tiles && style !== 'floating') {
-      LevelLoader.drawTiles(scene, def.theme.tiles, p, DEPTH.platforms + index * 0.01);
+      LevelLoader.drawTiles(scene, def.theme.tiles, p, DEPTH.platforms + index * 0.01).forEach((img) => cull.add(img));
     } else if (style === 'rock') {
-      scene.add.tileSprite(p.x, p.y, p.width, p.height, `${k}_rock`).setOrigin(0, 0).setDepth(DEPTH.platforms);
+      cull.add(scene.add.tileSprite(p.x, p.y, p.width, p.height, `${k}_rock`).setOrigin(0, 0).setDepth(DEPTH.platforms));
     } else if (style === 'floating') {
       const g = scene.add.graphics().setDepth(DEPTH.platforms);
       g.fillStyle(def.theme.groundFillDark, 1).fillRoundedRect(p.x + 6, p.y + 6, p.width - 12, p.height + 8, 10);
-      scene.add.tileSprite(p.x, p.y, p.width, 24, `${k}_top`).setOrigin(0, 0).setDepth(DEPTH.platforms);
+      cull.add(scene.add.tileSprite(p.x, p.y, p.width, 24, `${k}_top`).setOrigin(0, 0).setDepth(DEPTH.platforms));
     } else {
-      scene.add.tileSprite(p.x, p.y + 10, p.width, p.height - 10, `${k}_fill`).setOrigin(0, 0).setDepth(DEPTH.platforms);
-      scene.add.tileSprite(p.x, p.y, p.width, 24, `${k}_top`).setOrigin(0, 0).setDepth(DEPTH.platforms + 1);
+      cull.add(scene.add.tileSprite(p.x, p.y + 10, p.width, p.height - 10, `${k}_fill`).setOrigin(0, 0).setDepth(DEPTH.platforms));
+      cull.add(scene.add.tileSprite(p.x, p.y, p.width, 24, `${k}_top`).setOrigin(0, 0).setDepth(DEPTH.platforms + 1));
     }
     const zone = scene.add.zone(p.x + p.width / 2, p.y + p.height / 2, p.width, p.height);
     if (p.oneWay) {
@@ -233,7 +238,7 @@ export class LevelLoader {
    * dedicated left / right edge tiles. The grass overhangs the walkable line so
    * the characters' feet sink a little into it.
    */
-  private static drawTiles(scene: Phaser.Scene, atlas: string, p: PlatformDef, depth: number): void {
+  private static drawTiles(scene: Phaser.Scene, atlas: string, p: PlatformDef, depth: number): Phaser.GameObjects.Image[] {
     const set = DECOR_SETS[atlas];
     const f = set.tiles.frames;
     const s = TILE / set.tiles.tileSize;
@@ -241,16 +246,19 @@ export class LevelLoader {
     const cols = Math.max(1, Math.round(p.width / TILE));
     const rows = Math.max(1, Math.ceil((p.height + lift) / TILE));
     const tw = p.width / cols; // stretch slightly when the width is not a multiple of TILE
+    const variantsOf = new Map<string, string[]>();
     const pick = (row: number, col: number): number => {
       const edge = cols === 1 ? '' : col === 0 ? 'l' : col === cols - 1 ? 'r' : '';
       const band = row === 0 ? 'top' : row === 1 ? 'mid' : 'deep';
       if (edge) return f[`${band}_${edge}`];
-      const variants = Object.keys(f).filter((n) => n.startsWith(`${band}_m`));
+      let variants = variantsOf.get(band);
+      if (!variants) variantsOf.set(band, (variants = Object.keys(f).filter((n) => n.startsWith(`${band}_m`))));
       // deterministic pseudo-random variant so the ground doesn't look repetitive
       const h = Math.abs(Math.sin((p.x / TILE + col) * 12.9898 + row * 78.233) * 43758.5453) % 1;
       return f[variants[Math.floor(h * variants.length)]];
     };
     const total = p.height + lift;
+    const images: Phaser.GameObjects.Image[] = [];
     for (let r = 0; r < rows; r++) {
       // the last row is cropped so suspended blocks (cliffs) end exactly on their rectangle
       const remaining = Math.min(TILE, total - r * TILE);
@@ -261,21 +269,24 @@ export class LevelLoader {
           .setScale((tw / TILE) * s * 1.01, s * 1.01)
           .setDepth(depth + (r === 0 ? 0.005 : 0));
         if (remaining < TILE) img.setCrop(0, 0, set.tiles.tileSize, remaining / s);
+        images.push(img);
       }
     }
+    return images;
   }
 
   /** A decor sprite (island, log, stone…) stretched over the platform, top on the walkable line. */
-  private static drawSpritePlatform(scene: Phaser.Scene, p: PlatformDef, key: string): void {
+  private static drawSpritePlatform(scene: Phaser.Scene, p: PlatformDef, key: string): Phaser.GameObjects.Image {
     const info = propInfo(key);
     const img = scene.add.image(p.x + p.width / 2, p.y, key).setDepth(DEPTH.platforms);
     const sc = (p.width * 1.12) / img.width;
     img.setScale(sc);
     const surface = info?.surface ?? 0;
     img.setOrigin(0.5, surface + 6 / img.displayHeight);
+    return img;
   }
 
-  private static buildDecor(scene: Phaser.Scene, def: LevelDefinition, d: DecorDef): void {
+  private static buildDecor(scene: Phaser.Scene, def: LevelDefinition, d: DecorDef, culler: StaticCuller): void {
     // theme prop first, then any texture key as is (generated textures…)
     let key = LevelLoader.skin(def, d.key)!;
     if (!scene.textures.exists(key)) key = d.key;
@@ -300,6 +311,7 @@ export class LevelLoader {
     if (d.sway) {
       scene.tweens.add({ targets: img, angle: { from: -2, to: 2 }, duration: 1800 + ((d.x * 7) % 900), yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     }
+    culler.add(img);
   }
 
   private static buildBackground(scene: Phaser.Scene, def: LevelDefinition, level: BuiltLevel): void {

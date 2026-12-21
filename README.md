@@ -101,6 +101,13 @@ creusement, champignon, terrier, pierre runique, rondins, ravin, retrouvailles) 
 (planches, animations, déplacements, saut, absence de double saut, switching, caméra, biscuits, caisse,
 levier, tunnel, creusement, aboiement, flair, plateforme mobile, chute/réapparition, arrivée).
 
+`npm run playtest:regressions` (`tests/regressions.cjs`, 15 vérifications) : HUD reconstruit à chaque niveau
+(« Niveau suivant » du niveau 1 au niveau 2, « Recommencer »), écrans de fin conservés après une rotation / un redimensionnement
+(plateforme, conduite, boss), décor hors écran masqué puis réaffiché.
+
+Performance : le décor statique (tuiles de terrain, arbres, îlots…) hors du champ de la caméra est masqué
+(`src/utils/StaticCuller.ts`) : environ 270 objets dessinés par image au lieu de 1 150 dans la forêt.
+
 Checklist :
 
 - [x] Les deux personnages apparaissent, planches découpées correctement, proportions cohérentes

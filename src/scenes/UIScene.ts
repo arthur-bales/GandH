@@ -6,15 +6,7 @@ import { bus, EV } from '../core/events';
 import { CHARACTER_ORDER, CHARACTERS, type CharacterId } from '../config/characters';
 import { TouchControls } from '../ui/TouchControls';
 import { drawHearts } from '../ui/Hearts';
-import type { GameScene } from './GameScene';
-
-interface LevelResult {
-  collected: number;
-  total: number;
-  time: number;
-  title?: string;
-  lines?: string[];
-}
+import type { GameScene, LevelResult } from './GameScene';
 
 
 /** HUD, touch controls, pause / level-complete overlays. Runs above GameScene. */
@@ -30,6 +22,8 @@ export class UIScene extends Phaser.Scene {
   private touch!: TouchControls;
   private overlay?: Phaser.GameObjects.Container;
   private paused = false;
+  /** The level is over: the end screen is (about to be) shown, no pause menu any more. */
+  private ending = false;
   private isTouch = false;
   private playable: CharacterId[] = [];
   private hearts = new Map<CharacterId, { g: Phaser.GameObjects.Graphics; name: Phaser.GameObjects.Text; dot: Phaser.GameObjects.Graphics; y: number }>();
@@ -45,6 +39,7 @@ export class UIScene extends Phaser.Scene {
     const solo = this.playable.length < 2;
     this.isTouch = this.sys.game.device.input.touch;
     this.paused = false;
+    this.ending = false;
     this.overlay = undefined;
 
     // --- biscuit counter (top-left)
@@ -125,7 +120,8 @@ export class UIScene extends Phaser.Scene {
       this.setCharacter(game.chars.active.id);
       game.chars.characters.forEach((c) => this.setHealth(c.id, c.health, c.def.maxHealth, false));
     }
-    if (this.scene.isPaused('Game')) this.togglePause(); // restarted while paused (rotation): show the menu again
+    if (game?.result) this.showComplete(game.result, 0); // rebuilt on the end screen (rotation): show it again
+    else if (this.scene.isPaused('Game')) this.togglePause(); // restarted while paused (rotation): show the menu again
     if (game?.collectibles) this.biscuitText.setText(`${game.collectibles.collected} / ${game.collectibles.total}`);
     const story = game?.level?.def.story;
     if (story && !game.introShown) {
@@ -253,7 +249,7 @@ export class UIScene extends Phaser.Scene {
   }
 
   togglePause(): void {
-    if (this.overlay && !this.paused) return; // level complete panel is open
+    if (this.ending || (this.overlay && !this.paused)) return; // level complete panel is (about to be) open
     const game = this.scene.get('Game');
     if (this.paused) {
       this.paused = false;
@@ -316,13 +312,15 @@ export class UIScene extends Phaser.Scene {
     this.scene.bringToTop('AnimViewer');
   }
 
-  private showComplete(r: LevelResult): void {
+  private showComplete(r: LevelResult, delay?: number): void {
+    if (this.paused) this.togglePause(); // never leave the pause menu under the end screen
+    this.ending = true;
     this.touch.releaseAll();
     this.touch.enabled = false;
     const m = Math.floor(r.time / 60);
     const s = Math.floor(r.time % 60).toString().padStart(2, '0');
     // with a story ending, let the reunion play a moment before the end screen
-    this.time.delayedCall(r.title ? 1600 : 400, () => {
+    this.time.delayedCall(delay ?? (r.title ? 1600 : 400), () => {
       const def = (this.scene.get('Game') as GameScene).level.def;
       const image = def.story?.outroImage;
       if (image && this.textures.exists(image)) {
