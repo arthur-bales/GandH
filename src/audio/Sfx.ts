@@ -228,7 +228,7 @@ function playRecording(scene: Phaser.Scene, name: SfxName, pitch: number, volume
   const others = loaded.filter((f) => f !== lastTake.get(name));
   const take = Phaser.Utils.Array.GetRandom(others.length ? others : loaded);
   lastTake.set(name, take);
-  const sound = scene.sound.add(soundKey(take), { volume: volume * RECORDINGS[name]!.volume, rate: pitch });
+  const sound = scene.sound.add(soundKey(take), { volume: volume * RECORDINGS[name]!.volume, rate: pitch * (RECORDINGS[name]!.pitch ?? 1) });
   playing.add(sound);
   sound.once(Phaser.Sound.Events.COMPLETE, () => sound.destroy());
   sound.once(Phaser.Sound.Events.DESTROY, () => playing.delete(sound));

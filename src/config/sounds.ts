@@ -8,6 +8,8 @@ interface Recording {
   /** Files to choose from: a different take is played each time. */
   takes: string[];
   volume: number;
+  /** Pitch correction of the recording (the growl comes from a bigger dog than the chihuahua). */
+  pitch?: number;
   /** Also play the synth at this volume. */
   synth?: number;
 }
@@ -15,7 +17,7 @@ interface Recording {
 export const RECORDINGS: Partial<Record<SfxName, Recording>> = {
   bark: { takes: ['bark_1', 'bark_2', 'bark_3'], volume: 0.6 },
   hurt: { takes: ['hurt_1', 'hurt_2'], volume: 0.5 },
-  growl: { takes: ['growl_1', 'growl_2'], volume: 0.55 },
+  growl: { takes: ['growl_1', 'growl_2', 'growl_3'], volume: 0.6, pitch: 1.2 },
   yelp: { takes: ['yelp_1', 'yelp_2'], volume: 0.55 },
   // the soft chime keeps the "collected" feedback on top of the crunch
   biscuit: { takes: ['biscuit_1', 'biscuit_2'], volume: 0.35, synth: 0.35 },
@@ -29,6 +31,7 @@ export const RECORDINGS: Partial<Record<SfxName, Recording>> = {
   land: { takes: ['land'], volume: 0.45 },
   door: { takes: ['door'], volume: 0.4 },
   thud: { takes: ['thud_1', 'thud_2'], volume: 0.5 },
+  skid: { takes: ['skid_1', 'skid_2', 'skid_3'], volume: 0.5 },
   honk: { takes: ['honk'], volume: 0.4 },
   engine: { takes: ['engine'], volume: 0.5 },
   flash: { takes: ['flash'], volume: 0.4 },

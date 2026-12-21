@@ -20,6 +20,8 @@ PEAK = 0.75
 HARLEY = '4-199261-A-0.wav'
 CHIHUAHUA = '5-208030-A-0.wav'
 YIP = '5-9032-A-0.wav'
+SNARL = 'qubodup_dog_snarl.mp3'
+TYRES = 'tires_squal_loop.wav'
 
 # name: list of layers (file, start, end, offset in the result, gain); times in seconds
 SOUNDS = {
@@ -28,9 +30,9 @@ SOUNDS = {
     'bark_3': [(HARLEY, 3.59, 3.87, 0, 1)],
     'hurt_1': [(YIP, 0.02, 0.24, 0, 1)],
     'hurt_2': [(YIP, 1.80, 1.99, 0, 1)],
-    # the chihuahua: angry burst of barks, single bark when it is hit
-    'growl_1': [(CHIHUAHUA, 2.74, 3.62, 0, 1)],
-    'growl_2': [(CHIHUAHUA, 1.22, 1.80, 0, 1)],
+    'growl_1': [(SNARL, 0.02, 0.52, 0, 1)],
+    'growl_2': [(SNARL, 0.63, 1.08, 0, 1)],
+    'growl_3': [(SNARL, 1.20, 1.82, 0, 1)],
     'yelp_1': [(CHIHUAHUA, 2.02, 2.32, 0, 1)],
     'yelp_2': [(CHIHUAHUA, 0.27, 0.55, 0, 1)],
     'biscuit_1': [('GOREBone_BonesBreaking_OS_03.ogg', 0.20, 0.56, 0, 1)],
@@ -54,6 +56,10 @@ SOUNDS = {
     'honk': [('4-178402-A-43.wav', 0.08, 0.62, 0, 1)],
     'engine': [('VEHCar_CarStartRunStop_OS_01.ogg', 0.4, 3.2, 0, 1)],
     'flash': [('MECHSwtch_SwitchSmallOn_OS_01.ogg', 0, 0.3, 0, 1)],
+    # short grains: the game chains them every 110 ms while the van brakes
+    'skid_1': [(TYRES, 0.20, 0.42, 0, 1)],
+    'skid_2': [(TYRES, 0.90, 1.12, 0, 1)],
+    'skid_3': [(TYRES, 1.60, 1.82, 0, 1)],
     'victory': [('MUSCStngr_VictoryMallet_OS_01.ogg', 0, 3.2, 0, 1)],
     'defeat': [('MUSCStngr_LossMallet_OS_01.ogg', 0, 3.0, 0, 1)],
 }
@@ -76,9 +82,10 @@ def read(name: str) -> np.ndarray:
 
 
 def cut(name: str, start: float, end: float | None) -> np.ndarray:
+    """Extract with soft ends; the tyre grains fade longer so that they blend into each other."""
     x = read(name)[int(start * SR):None if end is None else int(end * SR)].copy()
-    fade_in = int(0.003 * SR)
-    fade_out = int((LONG_FADE if len(x) > SR * 1.5 else 0.03) * SR)
+    fade_in = int((0.08 if name == TYRES else 0.003) * SR)
+    fade_out = int((LONG_FADE if len(x) > SR * 1.5 else 0.08 if name == TYRES else 0.03) * SR)
     x[:fade_in] *= np.linspace(0, 1, fade_in)
     x[-fade_out:] *= np.linspace(1, 0, fade_out)
     return x
