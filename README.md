@@ -130,7 +130,19 @@ La plupart des effets sont de vrais enregistrements (`public/assets/sounds/`), l
 
 Les enregistrements d'origine sont dans `art/source/sounds/` ; `npm run sounds` les découpe et égalise leur volume (nécessite `ffmpeg` et `numpy`). Les auteurs et les licences sont dans [`public/assets/sounds/CREDITS.md`](public/assets/sounds/CREDITS.md) : une partie des sons (CC BY 4.0) doit être créditée, ce fichier doit donc rester avec le jeu.
 
-Option « Son » dans le menu pause (mémorisée). La musique sera ajoutée séparément.
+Option « Son » dans le menu pause (mémorisée) : elle coupe aussi la musique.
+
+## Musique
+
+Chaque niveau a sa chanson, jouée en boucle (`public/assets/music/level1.mp3` à `level4.mp3`). La liste et le volume sont dans `src/config/music.ts`,
+la lecture dans `src/audio/Music.ts`. Elle s'arrête pendant la pause, baisse sur l'écran de fin et continue quand on recommence le niveau.
+Seule la chanson du niveau en cours est téléchargée. Pour en remplacer une (MP3, 3 dB de moins pour éviter la saturation) :
+
+```bash
+ffmpeg -i chanson.m4a -map 0:a:0 -map_metadata -1 -af volume=-3dB -c:a libmp3lame -b:a 128k public/assets/music/level1.mp3
+```
+
+Chansons fournies par Arthur, créées avec Suno.
 
 ## Niveau 2 — Retrouver le Trafic
 

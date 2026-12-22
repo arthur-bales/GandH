@@ -11,6 +11,7 @@ import type { DrivingLevelDefinition } from '../levels/types';
 import { Biscuit } from '../objects/Biscuit';
 import { CollectibleSystem } from '../systems/CollectibleSystem';
 import { Progress } from '../core/Progress';
+import { Music } from '../audio/Music';
 import { Sfx } from '../audio/Sfx';
 import { RoadManager, ROAD_LAYOUT, DRIVE_DEPTH } from '../driving/RoadManager';
 import { VehicleController } from '../driving/VehicleController';
@@ -95,6 +96,7 @@ export class DriveScene extends Phaser.Scene {
     if (!def) throw new Error(`Unknown driving level "${this.levelId}"`);
     this.def = def;
     this.cameras.main.fadeIn(400, 43, 35, 64);
+    Music.playLevel(this, this.levelId);
     this.cameras.main.setBounds(0, 0, def.width, GAME_HEIGHT);
     this.cameras.main.setRoundPixels(true);
 

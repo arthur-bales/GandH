@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { Music } from '../audio/Music';
 import { Sfx } from '../audio/Sfx';
 import { BOSS } from '../config/boss';
 import { animKey } from '../config/animations';
@@ -129,6 +130,7 @@ export class BossScene extends Phaser.Scene {
     });
     VirtualInput.reset();
     this.cameras.main.fadeIn(400, 43, 35, 64);
+    Music.playLevel(this, this.levelId);
 
     if (this.scene.isActive('BossUI')) this.scene.stop('BossUI');
     this.scene.launch('BossUI');

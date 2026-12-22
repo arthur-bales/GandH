@@ -16,6 +16,7 @@ import type { Crate } from '../objects/Crate';
 import { CHARACTER_ORDER, CHARACTERS, type CharacterId } from '../config/characters';
 import { SPRITE_MANIFESTS, animKey, textureKey } from '../config/animations';
 import { DEPTH } from '../config/gameConfig';
+import { Music } from '../audio/Music';
 import { Sfx } from '../audio/Sfx';
 import { updateHighlights } from '../utils/highlight';
 import { registerCharacterAnimations } from '../characters/animationRegistry';
@@ -76,6 +77,7 @@ export class GameScene extends Phaser.Scene {
     if (!def) throw new Error(`Unknown level "${this.levelId}"`);
 
     this.cameras.main.fadeIn(400, 43, 35, 64);
+    Music.playLevel(this, this.levelId);
 
     // Per-body gravity is used (each character has its own), so world gravity is 0.
     this.physics.world.gravity.y = 0;
