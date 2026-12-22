@@ -322,7 +322,7 @@ function installHelpers() {
   await gwait(900);
   s = await st();
   texts = await hudTexts();
-  check('at 3 HP he gets furious (rage: faster, double charge)', s.bhp === 3 && s.rage && texts.some((t) => t.includes('furieux')), texts.filter((t) => t.length > 5).join(' | '));
+  check('at 3 HP he gets furious (rage: faster, double charge)', s.bhp === 3 && s.rage && texts.some((t) => t.includes('furieuse')), texts.filter((t) => t.length > 5).join(' | '));
   await setup(330, 900);
   await bot('jumpCharge');
   await E(() => { window.__states.length = 0; });

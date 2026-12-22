@@ -6,8 +6,8 @@ import { DEPTH } from '../config/gameConfig';
 export class Crate extends Phaser.Physics.Arcade.Image {
   declare body: Phaser.Physics.Arcade.Body;
 
-  /** `skin`: illustrated block (e.g. a mossy stone) drawn at `size` px high, keeping its proportions. */
-  constructor(scene: Phaser.Scene, x: number, y: number, size = 80, skin?: string) {
+  /** `skin`: illustrated block (e.g. a mossy stone) drawn at `size` px high, keeping its proportions. `stopX`: its right side cannot be pushed past this x. */
+  constructor(scene: Phaser.Scene, x: number, y: number, size = 80, skin?: string, private stopX = Infinity) {
     super(scene, x + size / 2, y + size / 2, skin ?? 'crate');
     highlight(scene, this, HIGHLIGHT.action, 3);
     scene.add.existing(this);
@@ -56,7 +56,7 @@ export class Crate extends Phaser.Physics.Arcade.Image {
     if (this.pushTime > 0) {
       this.pushTime -= dt;
       this.body.setDragX(0);
-      const blocked = this.pushDir > 0 ? this.body.blocked.right : this.body.blocked.left;
+      const blocked = this.pushDir > 0 ? this.body.blocked.right || this.body.right >= this.stopX : this.body.blocked.left;
       this.body.setVelocityX(blocked ? 0 : this.pushDir * this.pushSpeed);
     } else {
       this.body.setDragX(Crate.DRAG);
