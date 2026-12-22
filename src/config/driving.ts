@@ -22,13 +22,34 @@ export const DRIVING = {
     gravity: 2300,
     airGravity: 1500,
     /** Leaving the top of a ramp: upward kick = speed × kick (arcade "tremplin"). */
-    kick: 0.85,
+    kick: 0.95,
     /** Minimum speed for the ramp kick (slower: the van just rolls over the bump). */
     kickSpeed: 420,
     /** Slope effect on speed (uphill slows, downhill speeds up). */
     slopeFactor: 520,
     /** Hit box (world px, relative to the van's bottom-centre). */
     hitbox: { width: 290, height: 120 },
+  },
+  /** Balance in the air, as in a trials bike game (angles in rad, negative = nose up). */
+  trial: {
+    /** Rotation given by the throttle (nose up) and the brake (nose down), rad/s². */
+    throttleTorque: 3,
+    brakeTorque: 3.6,
+    /** The heavy nose drops by itself, rad/s². */
+    noseDrop: 2,
+    /** Taking off with the throttle down makes the van rear up (rad/s). */
+    takeOffSpin: 0.2,
+    maxSpin: 3.2,
+    /** Difference with the road's angle on landing: beyond = accident / within = perfect. */
+    crashAngle: 0.5,
+    perfectAngle: 0.16,
+    /** Shorter hops never count (s). */
+    minAirTime: 0.4,
+    /** Speed won by a perfect landing (px/s). */
+    boost: 90,
+    /** Biscuits lost in an accident, and time before starting again (ms). */
+    crashFine: 2,
+    respawnDelay: 1300,
   },
   /** Below this speed the protesters stand firm and the van bounces back. */
   knockoutSpeed: 180,

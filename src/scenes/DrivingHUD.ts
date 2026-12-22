@@ -290,8 +290,8 @@ export class DrivingHUD extends Phaser.Scene {
     if (this.controlsCard) return;
     const W = this.scale.width;
     const lines = this.pedals.touch
-      ? ['GAZ : accélérer · FREIN : ralentir', 'KLAXON : faire sursauter les méchants', 'Fonce dans les méchants pour dégager la route !']
-      : ['→ / D : accélérer · ← / A : ralentir', 'Espace : klaxon', 'Fonce dans les méchants pour dégager la route !'];
+      ? ['GAZ : accélérer · FREIN : ralentir', 'En l’air : GAZ lève le nez, FREIN le baisse', 'KLAXON : faire sursauter les méchants', 'Fonce dans les méchants pour dégager la route !']
+      : ['→ / D : accélérer · ← / A : ralentir', 'En l’air : → lève le nez, ← le baisse', 'Espace : klaxon', 'Fonce dans les méchants pour dégager la route !'];
     const t = this.add.text(0, 0, lines.join('\n'), { fontFamily: FONT, fontSize: '26px', color: '#fff7e0', align: 'center', lineSpacing: 8, stroke: INK, strokeThickness: 3 }).setOrigin(0.5);
     const w = t.width + 60;
     const h = t.height + 36;
@@ -392,6 +392,7 @@ export class DrivingHUD extends Phaser.Scene {
       `Biscuits : ${r.collected} / ${r.total}`,
       `Méchants écartés : ${r.knocked} / ${r.enemies}`,
       `Temps : ${m}:${s}${r.flashed ? `  ·  Flashé : ${r.flashed}` : ''}`,
+      ...(r.crashes ? [`Accidents : ${r.crashes}`] : []),
       ...(r.next ? ['★ Niveau 4 débloqué ! ★'] : []),
     ];
     const buttons = [
