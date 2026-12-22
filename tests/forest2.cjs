@@ -175,12 +175,19 @@ function check(name, ok, info = '') {
   await heal();
   await tp('human', 5070); await wait(1400);
   await page.keyboard.down('d');
-  for (let i = 0; i < 40 && (await st()).crates[1].right < 5396; i++) await wait(150);
+  for (let i = 0; i < 40 && (await st()).crates[1].right < 5301; i++) await wait(150);
   await hold('Space', 380); await wait(250); await hold('Space', 380);
   await wait(700); await page.keyboard.up('d');
   s = await st();
   check('Georges climbs the cliff with the block', s.human.y <= G - 188 && s.human.x > 5400, `x=${s.human.x.toFixed(0)} y=${s.human.y.toFixed(0)}`);
   await select('dog');
+  // the block is as far right as it goes: Harley still gets past it and into the burrow
+  await tp('dog', 5150); await wait(300);
+  const crawl = await E(() => window.__game.scene.getScene('Game').level.biscuits.find((b) => b.x === 5560 && b.y > 800)?.collected ?? true);
+  await page.keyboard.down('d'); await wait(150); await hold('Space', 380); await wait(1500); await page.keyboard.up('d');
+  s = await st();
+  const crawled = await E(() => window.__game.scene.getScene('Game').level.biscuits.find((b) => b.x === 5560 && b.y > 800)?.collected ?? true);
+  check('the pushed block does not close the burrow: Harley gets its biscuit', !crawl && crawled, `block right=${s.crates[1].right.toFixed(0)} harley x=${s.dog.x.toFixed(0)}`);
   await tp('dog', 5330); await wait(300);
   await hold('d', 1800);
   s = await st();

@@ -71,8 +71,11 @@ export interface NpcDef {
 
 export type LevelObjectDef =
   | { type: 'biscuit'; x: number; y: number; hidden?: boolean }
-  /** Heavy block only Georges can push. `skin`: theme prop drawn instead of the wooden crate. */
-  | { type: 'crate'; x: number; y: number; size?: number; skin?: string }
+  /**
+   * Heavy block only Georges can push. `skin`: theme prop drawn instead of the
+   * wooden crate. `stopX`: its right side cannot be pushed past this x.
+   */
+  | { type: 'crate'; x: number; y: number; size?: number; skin?: string; stopX?: number }
   /**
    * Stone slab that keeps its target gates open while something heavy stands on
    * it (Georges or a pushed block; Harley is too light). Gates close again when
