@@ -112,11 +112,12 @@ function check(name, ok, info = '') {
   s = await st();
   check('knocking a protester over at speed', s.ko === 1 && s.hit === 1, `ko=${s.ko}`);
   check('the van keeps rolling after the hit', s.v > 400, s.v.toFixed(0));
+  await page.keyboard.up('ArrowRight');
   await shot('04-hit');
+  await place(2750, 0); // parked where he stood (and far from the second protester)
   await gwait(800);
   s = await st();
   check('a protester is only counted once', s.ko === 1 && s.hit === 1, `ko=${s.ko}`);
-  await page.keyboard.up('ArrowRight');
   check('HUD counter shows 1 / ' + s.koTotal, (await hudTexts()).includes(`1 / ${s.koTotal}`));
   const flyer = await E(() => { const e = window.__game.scene.getScene('Drive').enemies.enemies[0]; return { hit: e.hit, active: e.sprite.active, y: e.sprite.y }; });
   check('the knocked protester flew off and was removed (cartoon, no gore)', flyer.hit && (!flyer.active || flyer.y < 300), JSON.stringify(flyer));

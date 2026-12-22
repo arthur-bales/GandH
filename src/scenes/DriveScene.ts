@@ -179,7 +179,7 @@ export class DriveScene extends Phaser.Scene {
   // ------------------------------------------------------------------ frame
   update(_time: number, delta: number): void {
     const dt = Math.min(delta / 1000, MAX_DT);
-    this.simTime += delta / 1000;
+    this.simTime += dt; // (a slow machine plays in slow motion: dt is capped)
     const input = this.phase === 'drive' ? this.input2.read() : (this.input2.read(), NO_DRIVE);
     const raw = this.phase === 'intro' ? this.input2.anyKeyDown || VirtualPedals.throttle : false;
     if (raw && this.time.now - this.startTime > 1200) this.startDriving();
