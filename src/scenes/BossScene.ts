@@ -276,7 +276,7 @@ export class BossScene extends Phaser.Scene {
         this.boss.say('GRRR… Là, je m’énerve !', 1500);
         Sfx.play(this, 'growl', { pitch: 0.8 });
         this.cameras.main.shake(260, 0.006);
-        bus.emit(EV.toast, 'Il est furieux !');
+        bus.emit(EV.toast, 'Elle est furieuse !');
       });
     }
   }

@@ -110,7 +110,8 @@ export const forest2: LevelDefinition = {
     { type: 'digSpot', x: 4830, y: G, reward: 'biscuit' },
     { type: 'hazard', x: 4970, y: G - 30, width: 70, height: 30, skin: 'trap_open' },
     { type: 'biscuit', x: 5005, y: G - 170 },
-    { type: 'crate', x: 5130, y: G - 80, size: 80, skin: 'stone_block' },
+    // stops short of the cliff: against it, the block would close the burrow and lock its biscuit away from Harley
+    { type: 'crate', x: 5130, y: G - 80, size: 80, skin: 'stone_block', stopX: 5305 },
     { type: 'hint', x: 5290, y: G - 255, for: 'human', text: 'Un rocher pour grimper…', range: 300, done: { passed: { who: 'human', x: 5400, maxY: G - 150 } } },
     { type: 'hint', x: 5330, y: G - 105, for: 'dog', text: 'Harley passe en dessous !', range: 260, done: { passed: { who: 'dog', x: 5720 } } },
     { type: 'narrowPassage', x: 5400, y: G - 72, width: 320, height: 72, style: 'burrow' },

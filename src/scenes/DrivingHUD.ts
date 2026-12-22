@@ -34,6 +34,7 @@ export class DrivingHUD extends Phaser.Scene {
   private progress = { x0: 0, x1: 0, y: 0 };
   private toaster!: Toast;
   private dialogCard?: Phaser.GameObjects.Container;
+  private typewriter?: Phaser.Time.TimerEvent;
   private controlsCard?: Phaser.GameObjects.Container;
   private pedals!: PedalControls;
   private overlay?: Phaser.GameObjects.Container;
@@ -242,6 +243,9 @@ export class DrivingHUD extends Phaser.Scene {
 
   /** Speech card with the speaker's portrait (bottom of the screen, above the dial). */
   private dialog(who: CharacterId | null, text: string): void {
+    // the intro can be skipped mid-sentence: writing into a destroyed text would crash the game
+    this.typewriter?.remove();
+    this.typewriter = undefined;
     const old = this.dialogCard;
     if (old) {
       this.dialogCard = undefined;
@@ -270,7 +274,7 @@ export class DrivingHUD extends Phaser.Scene {
     this.dialogCard = card;
     // typewriter
     let i = 0;
-    this.time.addEvent({ delay: 28, repeat: text.length - 1, callback: () => line.setText(lig(text.slice(0, ++i))) });
+    this.typewriter = this.time.addEvent({ delay: 28, repeat: text.length - 1, callback: () => line.setText(lig(text.slice(0, ++i))) });
   }
 
   /** Control reminder shown at the start (hides itself once the van is rolling). */

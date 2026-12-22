@@ -92,6 +92,16 @@ function check(name, ok, info = '') {
   await page.goto(BASE + '?level=road3');
   await page.waitForFunction(() => window.__game?.scene.getScene('Drive')?.van, null, { timeout: 20000 });
   await wait(800);
+  // skipping the intro while a line is being written used to freeze the game
+  await E(() => {
+    const u = window.__game.scene.getScene('DriveUI');
+    u.dialog('human', 'Bon, cette fois, on rentre à la maison.');
+    u.dialog(null, '');
+  });
+  await wait(1500);
+  const f0 = await E(() => window.__game.loop.frame);
+  await wait(500);
+  check('level 3: skipping the dialog mid-sentence does not freeze the game', (await E(() => window.__game.loop.frame)) > f0 && errors.length === 0, errors.join(' | '));
   await E(() => window.__game.scene.getScene('Drive').atHome());
   await page.waitForFunction(() => !!window.__game.scene.getScene('Drive').result, null, { timeout: 30000 });
   await wait(800);

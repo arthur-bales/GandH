@@ -122,7 +122,7 @@ export class LevelLoader {
           level.biscuits.push(new Biscuit(scene, o.x, o.y, o.hidden));
           break;
         case 'crate':
-          level.crates.push(new Crate(scene, o.x, o.y, o.size, skin(o.skin)));
+          level.crates.push(new Crate(scene, o.x, o.y, o.size, skin(o.skin), o.stopX));
           break;
         case 'lever':
           level.interactables.push(new Lever(scene, o.x, o.y, resolve(o.targets), o.skin));
