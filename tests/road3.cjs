@@ -147,18 +147,64 @@ function check(name, ok, info = '') {
 
   // ------------------------------------------------------------------ bump
   const bump = await E(() => window.__game.scene.getScene('Drive').def.bumps[0]);
+  // (the van is held level here: its balance is tested below)
+  await E(() => { const s = window.__game.scene.getScene('Drive'); s.events.on('preupdate', (window.__level = () => { if (!s.van.grounded && !s.van.crashed) { s.van.root.rotation = 0; s.van.spin = 0; } })); });
   await place(bump - 700, 760);
   const b1 = (await st()).b;
   await page.keyboard.down('ArrowRight');
   let air = 0, minY = 9999;
-  for (let i = 0; i < 40; i++) { const q = await st(); if (!q.grounded) air++; minY = Math.min(minY, q.y); if (i === 22) await shot('05-jump'); await gwait(50); }
+  for (let i = 0; i < 40; i++) { const q = await st(); if (!q.grounded) air++; minY = Math.min(minY, q.y); if (air === 5 && !q.grounded) await shot('05-jump'); if (air > 0 && q.grounded) break; await gwait(50); }
   await page.keyboard.up('ArrowRight');
   s = await st();
-  check('the van follows the bump and takes off at speed', air >= 8 && minY < 380, `air frames ${air}, top y ${minY.toFixed(0)}`);
+  check('the van follows the bump and takes off at speed', air >= 5 && minY < 380, `air frames ${air}, top y ${minY.toFixed(0)}`);
   check('flying collects the biscuits above the bump', s.b >= b1 + 3, `${b1} → ${s.b}`);
   check('the van lands back on the road', s.grounded);
+  await place(bump - 700, 0); // stopped: must not roll on into the speed-camera zone
+  check('a level landing is no accident', await E(() => window.__game.scene.getScene('Drive').crashes === 0));
+
+  // ------------------------------------------------------------------ trials: balance, accidents, checkpoints, obstacles
+  const trial = () => E(() => { const s = window.__game.scene.getScene('Drive'); return { crashes: s.crashes, phase: s.phase, x: s.van.x, v: s.van.speed, respawn: s.checkpoints.respawnX, spin: s.van.spin, grounded: s.van.grounded, ctrl: s.van.controlsEnabled }; });
+  const inAir = () => page.waitForFunction(() => { const v = window.__game.scene.getScene('Drive').van; return !v.grounded && v.airTime > 0.1; }, null, { timeout: 15000, polling: 16 });
+  const obstacle = await E(() => window.__game.scene.getScene('Drive').def.obstacles[0].x);
+  const bump2 = await E(() => window.__game.scene.getScene('Drive').def.bumps[1]);
+  await place(bump2 - 400, 760);
+  await page.keyboard.down('ArrowRight'); await inAir(); await gwait(900); await page.keyboard.up('ArrowRight');
+  await gwait(700);
+  let q = await trial();
+  check('held level, the van clears the log at full speed', q.crashes === 0 && q.x > obstacle + 100, `x=${q.x.toFixed(0)} log=${obstacle}`);
+  await E(() => window.__game.scene.getScene('Drive').events.off('preupdate', window.__level));
+
+  await place(bump - 400, 760);
+  await page.keyboard.down('ArrowRight'); await inAir(); await gwait(250);
+  const up = (await trial()).spin;
+  await page.keyboard.up('ArrowRight');
+  await page.keyboard.down('ArrowLeft'); await gwait(450);
+  const down = (await trial()).spin;
+  await page.keyboard.up('ArrowLeft');
+  check('in the air: throttle lifts the nose, brake drops it', up < -0.3 && down > up + 0.5, `${up.toFixed(2)} → ${down.toFixed(2)} rad/s`);
+  await page.waitForFunction(() => { const s = window.__game.scene.getScene('Drive'); return s.phase === 'drive' && s.van.grounded; }, null, { timeout: 15000 });
+
+  const crashes0 = (await trial()).crashes;
+  await place(bump - 400, 760);
+  await page.keyboard.down('ArrowRight');
+  await page.waitForFunction((n) => window.__game.scene.getScene('Drive').crashes > n, crashes0, { timeout: 15000 });
+  await page.keyboard.up('ArrowRight');
+  await gwait(200);
+  await shot('05b-crash');
+  q = await trial();
+  check('throttle held during the whole jump: accident', q.phase === 'crash' && !q.ctrl, q.phase);
+  await page.waitForFunction(() => window.__game.scene.getScene('Drive').phase === 'drive', null, { timeout: 15000 });
+  q = await trial();
+  check('starts again, stopped, from the last checkpoint', q.v < 60 && Math.abs(q.x - q.respawn) < 60 && q.ctrl, `x=${q.x.toFixed(0)} checkpoint=${q.respawn}`);
+
+  await place(obstacle - 400, 300);
+  await page.waitForFunction((n) => window.__game.scene.getScene('Drive').crashes > n, crashes0 + 1, { timeout: 15000 }).catch(() => {});
+  q = await trial();
+  check('running into an obstacle: accident', q.crashes === crashes0 + 2, `${q.crashes}`);
+  await page.waitForFunction(() => window.__game.scene.getScene('Drive').phase === 'drive', null, { timeout: 15000 });
 
   // ------------------------------------------------------------------ speed camera
+  check('not flashed outside the zone', (await st()).flashed === 0);
   await place(8150, 700);
   const b2 = (await st()).b;
   await page.keyboard.down('ArrowRight'); await gwait(500);
@@ -172,8 +218,8 @@ function check(name, ok, info = '') {
 
   // ------------------------------------------------------------------ groups / marchers
   const before = (await st()).ko;
-  await place(12500, 600);
-  await page.keyboard.down('ArrowRight'); await gwait(2600); await page.keyboard.up('ArrowRight');
+  await place(18500, 600);
+  await page.keyboard.down('ArrowRight'); await gwait(3200); await page.keyboard.up('ArrowRight');
   s = await st();
   check('last stretch: a group of protesters cleared in a row', s.ko >= before + 4, `${before} → ${s.ko}`);
   const marchers = await E(() => window.__game.scene.getScene('Drive').enemies.enemies.filter((e) => e.def.kind !== 'static').map((e) => Math.round(e.x - e.def.x)));
@@ -192,7 +238,7 @@ function check(name, ok, info = '') {
   check('Échap resumes', !(await E(() => window.__game.scene.isPaused('Drive'))));
 
   // ------------------------------------------------------------------ arrival
-  await place(17700, 650);
+  await place(23700, 650);
   await page.keyboard.down('ArrowRight'); await gwait(1200); await page.keyboard.up('ArrowRight');
   s = await st();
   check('arrival: the autopilot takes the wheel', s.phase === 'arrival' || s.phase === 'done', s.phase);

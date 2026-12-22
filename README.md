@@ -159,7 +159,7 @@ Test : `node tests/forest2.cjs` (44 vérifications, dont le switch au toucher su
 ## Niveau 3 — Sur la route du retour
 
 `src/levels/road3.ts` : conduite arcade du Trafic sur une route à défilement horizontal, du départ jusqu'à la maison.
-Le niveau suit cinq séquences : dialogue de départ, premiers manifestants (« Écrase les manifestants LFI ! »), section dense avec décors et biscuits,
+Le niveau suit six séquences : dialogue de départ, premiers manifestants (« Écrase les manifestants LFI ! »), section dense avec décors et biscuits, section trial (obstacles, double bosse),
 dernière ligne droite intense, puis arrivée automatique devant la maison et écran de fin, qui débloque `level4` (niveau pas encore créé).
 
 Contrôles :
@@ -175,6 +175,12 @@ Le klaxon fait sauter et immobilise un instant le manifestant devant le van.
 Un méchant n'est renversé (effet cartoon, sans sang) qu'au-dessus d'une vitesse minimale, et n'est compté qu'une fois.
 En dessous de cette vitesse, le van rebondit (« Trop lent ! »).
 Les dos-d'âne font sauter le van, et des biscuits sont placés sur la trajectoire.
+
+**Équilibre façon moto trial** : en l'air, GAZ lève le nez du van et FREIN le baisse, et le nez retombe tout seul.
+Il faut se poser parallèle à la route : un cadran au-dessus du van montre l'inclinaison (vert = parfait, avec un petit élan en bonus,
+jaune = correct, rouge = accident). Des troncs et des éboulements (`obstacles`) ne se franchissent qu'en sautant à fond depuis la bosse qui les précède.
+Un accident coûte 2 biscuits et ramène au dernier drapeau franchi (`checkpoints`). Réglages : `DRIVING.trial`.
+
 Dans une zone radar limitée à 60 km/h, un flash coûte des biscuits.
 
 Architecture réutilisable (`src/driving/`) :
@@ -182,6 +188,7 @@ Architecture réutilisable (`src/driving/`) :
 - `RoadManager` : ciel, parallaxe à 4 couches, route, bosses, décors, maison, profil du sol.
 - `VehicleController` : physique du van, roues, suspension, effets, pilote automatique d'arrivée.
 - `EnemyManager` : manifestants statiques, « pacer » ou « marcher », collisions, éjection.
+- `ObstacleManager`, `CheckpointManager`, `BalanceGauge` : obstacles à sauter, drapeaux de reprise, cadran d'équilibre.
 - `DrivingInput` : clavier et pédales virtuelles.
 - `EngineSound` : son de moteur (deux boucles enregistrées, ralenti et haut régime, selon la vitesse).
 

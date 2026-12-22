@@ -12,6 +12,7 @@ export interface Ground {
 }
 
 const V = DRIVING.vehicle;
+const T = DRIVING.trial;
 
 /**
  * Arcade driving of a side-view vehicle sprite: progressive throttle, reactive
@@ -36,6 +37,12 @@ export class VehicleController {
   controlsEnabled = false;
   /** Pushed back by something it could not knock over (px/s, negative = backwards). */
   private recoil = 0;
+  /** Rotation speed in the air (rad/s, negative = nose going up). */
+  private spin = 0;
+  /** Lying on the road after an accident, until respawn(). */
+  crashed = false;
+  /** Landing after a real jump: `tilt` = angle between the van and the road (rad, absolute). */
+  onLanding?: (tilt: number) => void;
   private pitch = 0;
   private suspension = 0;
   private suspensionV = 0;
@@ -111,6 +118,41 @@ export class VehicleController {
     this.pitch -= 0.05;
   }
 
+  /** The van's angle (rad, negative = nose up). */
+  get angle(): number {
+    return this.root.rotation;
+  }
+
+  /** Perfect landing: a push forward (beyond the top speed, it then eases back). */
+  boost(): void {
+    this.speed = Math.min(V.maxSpeed * 1.1, this.speed + T.boost);
+  }
+
+  /** Accident: out of control, slides to a stop as it fell (or is thrown back by what it ran into). */
+  crash(thrownBack: boolean): void {
+    this.crashed = true;
+    this.controlsEnabled = false;
+    this.speed *= thrownBack ? 0 : 0.35;
+    if (thrownBack) this.recoil = -520;
+    this.vy = -420;
+    this.y -= 2;
+    this.grounded = false;
+    this.airTime = 0;
+    this.spin = this.angle < 0 ? -5 : 5;
+  }
+
+  /** Back on its wheels, stopped, at x. */
+  respawn(x: number): void {
+    this.crashed = false;
+    this.controlsEnabled = true;
+    this.x = x;
+    this.y = this.ground.groundY(x);
+    this.speed = this.vy = this.recoil = this.spin = this.airTime = 0;
+    this.grounded = true;
+    this.root.rotation = 0;
+    this.syncBody();
+  }
+
   /** Takes the wheel away from the player and stops smoothly at stopX. */
   driveTo(stopX: number, onStop: () => void): void {
     this.controlsEnabled = false;
@@ -138,6 +180,10 @@ export class VehicleController {
         this.autopilot = undefined;
         cb();
       }
+    } else if (this.crashed) {
+      accel = this.grounded ? -900 : 0;
+    } else if (!this.grounded) {
+      accel = 0; // wheels off the road: the pedals tilt the van instead (updateTilt)
     } else if (throttle) {
       const t = Math.min(1, this.speed / V.maxSpeed);
       accel = V.acceleration * Phaser.Math.Linear(1, V.accelerationAtTop, t);
@@ -147,7 +193,7 @@ export class VehicleController {
       accel = -V.drag;
     }
     this.throttle = throttle;
-    this.braking = brake && this.speed > 40;
+    this.braking = brake && this.grounded && this.speed > 40;
     if (this.grounded) accel += this.ground.slope(this.x) * V.slopeFactor;
     // the throttle tops out at maxSpeed; a descent / a jump may go a little beyond, then it eases back
     const cap = this.grounded && this.ground.slope(this.x) <= 0.05 ? V.maxSpeed : V.maxSpeed * 1.1;
@@ -162,9 +208,13 @@ export class VehicleController {
     if (this.grounded) {
       const g = V.gravity;
       const ballistic = this.y + this.vy * dt + 0.5 * g * dt * dt;
-      if (gy > ballistic + 0.75 && this.speed > 120) {
+      // while the road still climbs just ahead the wheels stay on it: the take-off point is the
+      // top of the ramp whatever the frame rate (not a tiny irregularity on the way up)
+      const climbing = this.ground.slope(this.x + 40) < -0.1;
+      if (!climbing && gy > ballistic + 0.75 && this.speed > 120) {
         this.grounded = false;
         this.airTime = 0;
+        this.spin = throttle && this.controlsEnabled ? -T.takeOffSpin : 0;
         // leaving a ramp going up, fast: the bump acts as a kicker
         if (this.vy < -120 && this.speed >= V.kickSpeed) this.vy = Math.min(this.vy, -this.speed * V.kick);
         this.y = ballistic;
@@ -174,6 +224,7 @@ export class VehicleController {
       }
     } else {
       this.airTime += dt;
+      this.updateTilt(throttle, brake, dt);
       this.vy += V.airGravity * dt;
       this.y += this.vy * dt;
       if (this.y >= gy) {
@@ -181,11 +232,21 @@ export class VehicleController {
         this.y = gy;
         this.vy = this.ground.slope(this.x) * this.speed;
         this.grounded = true;
+        if (this.controlsEnabled && this.airTime >= T.minAirTime) this.onLanding?.(Math.abs(this.angle - Math.atan(this.ground.slope(this.x))));
       }
     }
 
     this.animate(dt, throttle);
     this.syncBody();
+  }
+
+  /** In the air: throttle = nose up, brake = nose down (trials bike style). */
+  private updateTilt(throttle: boolean, brake: boolean, dt: number): void {
+    if (!this.crashed) {
+      const torque = throttle ? -T.throttleTorque : brake ? T.brakeTorque : T.noseDrop;
+      this.spin = Phaser.Math.Clamp(this.spin + torque * dt, -T.maxSpin, T.maxSpin);
+    }
+    this.root.rotation += this.spin * dt;
   }
 
   private land(impactVy: number): void {
@@ -202,8 +263,9 @@ export class VehicleController {
   private animate(dt: number, throttle: boolean): void {
     const t = this.speed / V.maxSpeed;
     // body angle follows the road (or the flight)
-    const slopeAngle = this.grounded ? Math.atan(this.ground.slope(this.x)) : Phaser.Math.Clamp(Math.atan2(this.vy, Math.max(this.speed, 200)) * 0.55, -0.35, 0.35);
-    this.root.rotation = Phaser.Math.Linear(this.root.rotation, slopeAngle, Math.min(1, dt * (this.grounded ? 14 : 4)));
+    const slopeAngle = Math.atan(this.ground.slope(this.x));
+    // (in the air the player tilts the van: updateTilt; after an accident it stays as it fell)
+    if (this.grounded && !this.crashed) this.root.rotation = Phaser.Math.Linear(this.root.rotation, slopeAngle, Math.min(1, dt * 14));
     // pitch: nose up when accelerating, dives when braking
     const pitchTarget = this.braking ? 0.045 : throttle && this.speed < V.maxSpeed * 0.9 ? -0.03 : 0;
     this.pitch = Phaser.Math.Linear(this.pitch, pitchTarget, Math.min(1, dt * 6));
@@ -217,8 +279,10 @@ export class VehicleController {
     const r = ROAD.manifest.traficWheels.r * V.scale;
     for (const w of this.wheels) w.rotation += ((this.speed + this.recoil) * dt) / r;
 
-    this.root.setPosition(this.x, this.y);
     const gy = this.ground.groundY(this.x);
+    // a tilted van is drawn higher, so that its lowest corner touches the road instead of sinking into it
+    const sink = Math.abs(Math.sin(this.root.rotation - slopeAngle)) * this.displayWidth * 0.32;
+    this.root.setPosition(this.x, Math.min(this.y, gy - sink));
     const lift = Phaser.Math.Clamp((gy - this.y) / 300, 0, 0.7);
     this.shadow.setPosition(this.x, gy + 4).setScale(1 - lift, 1 - lift).setAlpha(0.32 * (1 - lift));
 

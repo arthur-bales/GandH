@@ -194,6 +194,12 @@ export interface DrivingEnemyDef {
   speed?: number;
 }
 
+/** Something lying across the road, to be jumped from the bump before it. */
+export interface DrivingObstacleDef {
+  x: number;
+  kind: 'log' | 'rocks';
+}
+
 /** Scenery standing on the grass verge behind the road (`back`) or in front of it (`front`). */
 export interface DrivingPropDef {
   /** Road prop name (tools/process_road.py) or any loaded texture key. */
@@ -222,6 +228,10 @@ export interface DrivingLevelDefinition {
   biscuits: { x: number; h?: number; lift?: number }[];
   /** Raised road pieces (left edge x): the van follows them and takes off when fast. */
   bumps: number[];
+  /** Running into one is an accident: back to the last checkpoint. */
+  obstacles: DrivingObstacleDef[];
+  /** Flags (x) the van starts again from after an accident (before the first one: from the start). */
+  checkpoints: number[];
   /** Speed-camera zones (km/h limit). Over the limit inside the zone: flashed, the fine costs biscuits. */
   speedZones: { x0: number; x1: number; limit: number; fine: number }[];
   props: DrivingPropDef[];

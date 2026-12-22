@@ -16,6 +16,9 @@ import { Sfx } from '../audio/Sfx';
 import { RoadManager, ROAD_LAYOUT, DRIVE_DEPTH } from '../driving/RoadManager';
 import { VehicleController } from '../driving/VehicleController';
 import { EnemyManager } from '../driving/EnemyManager';
+import { ObstacleManager } from '../driving/ObstacleManager';
+import { CheckpointManager } from '../driving/CheckpointManager';
+import { BalanceGauge } from '../driving/BalanceGauge';
 import { DrivingInput, NO_DRIVE, VirtualPedals } from '../driving/DrivingInput';
 import { EngineSound } from '../driving/EngineSound';
 
@@ -28,6 +31,7 @@ export interface DriveResult {
   knocked: number;
   enemies: number;
   flashed: number;
+  crashes: number;
   title: string;
   lines: string[];
   next?: string;
@@ -38,7 +42,8 @@ export interface DriveResult {
   nextIntro?: string;
 }
 
-type Phase = 'intro' | 'drive' | 'arrival' | 'done';
+/** crash = the van lies on the road, about to start again from the last checkpoint. */
+type Phase = 'intro' | 'drive' | 'crash' | 'arrival' | 'done';
 
 /**
  * A driving level (level 3: the road home). The van is the player; the scene
@@ -52,6 +57,9 @@ export class DriveScene extends Phaser.Scene {
   van!: VehicleController;
   enemies!: EnemyManager;
   collectibles!: CollectibleSystem;
+  obstacles!: ObstacleManager;
+  checkpoints!: CheckpointManager;
+  private gauge!: BalanceGauge;
   private input2!: DrivingInput;
   private engine!: EngineSound;
   private speedLines!: Phaser.GameObjects.Graphics;
@@ -64,6 +72,7 @@ export class DriveScene extends Phaser.Scene {
   private zoneFlashed = new Set<number>();
   private currentLimit: number | null = null;
   flashed = 0;
+  crashes = 0;
   /** Game time spent in this level (s), as the simulation sees it. */
   simTime = 0;
   private introTimers: Phaser.Time.TimerEvent[] = [];
@@ -84,6 +93,7 @@ export class DriveScene extends Phaser.Scene {
     this.zoneFlashed = new Set();
     this.currentLimit = null;
     this.flashed = 0;
+    this.crashes = 0;
     this.simTime = 0;
     this.introTimers = [];
     this.introShown = false;
@@ -103,6 +113,9 @@ export class DriveScene extends Phaser.Scene {
     this.road = new RoadManager(this, def);
     this.van = new VehicleController(this, def.startX, this.road);
     this.enemies = new EnemyManager(this, def.enemies, ROAD_LAYOUT.laneY + 2);
+    this.obstacles = new ObstacleManager(this, def.obstacles);
+    this.checkpoints = new CheckpointManager(this, def.checkpoints, def.startX);
+    this.gauge = new BalanceGauge(this);
     const biscuits = def.biscuits.map((b) => new Biscuit(this, b.x, ROAD_LAYOUT.laneY - (b.lift ?? this.road.rise(b.x) + (b.h ?? 70))).setDepth(DRIVE_DEPTH.biscuits));
     this.collectibles = new CollectibleSystem(biscuits, biscuits.length);
     this.input2 = new DrivingInput(this);
@@ -111,6 +124,8 @@ export class DriveScene extends Phaser.Scene {
 
     this.enemies.onKnockOver = () => bus.emit(EV.knockedChanged, this.enemies.knocked, this.enemies.total);
     this.enemies.onTooSlow = () => bus.emit(EV.toast, "Trop lent ! Prends de l'élan !");
+
+    this.van.onLanding = (tilt) => this.landed(tilt);
 
     this.cameras.main.scrollX = this.cameraTarget();
     this.road.update(this.cameras.main, 0);
@@ -174,8 +189,13 @@ export class DriveScene extends Phaser.Scene {
     if (this.phase === 'drive' && input.throttle && this.van.speed > 60) bus.emit(EV.driveControls, false);
 
     this.van.update(input, dt);
-    this.enemies.update(dt, this.van, this.cameras.main);
-    this.collectibles.update([this.van]);
+    if (this.phase === 'drive' && this.obstacles.hits(this.van)) this.crash('Il fallait sauter plus loin !', true);
+    this.gauge.update(this.van);
+    if (this.phase !== 'crash') {
+      this.enemies.update(dt, this.van, this.cameras.main);
+      this.collectibles.update([this.van]);
+      this.checkpoints.update(this.van.x);
+    }
     this.updateHints();
     this.updateSpeedZones();
     this.updateCamera(dt);
@@ -184,6 +204,45 @@ export class DriveScene extends Phaser.Scene {
     this.engine.update(this.van.speed / DRIVING.vehicle.maxSpeed, this.van.throttle, this.phase !== 'done' || this.van.speed > 5);
 
     if (this.phase === 'drive' && this.van.x >= this.def.arrivalX) this.arrive();
+  }
+
+  // ------------------------------------------------------------------ jumps
+  /** End of a jump: perfectly flat = a boost, too tilted = an accident. */
+  private landed(tilt: number): void {
+    if (this.phase !== 'drive') return;
+    if (tilt > DRIVING.trial.crashAngle) {
+      this.crash(this.van.angle < 0 ? 'Trop cabré ! Lâche le gaz en l’air !' : 'Trop piqué du nez ! Un coup de gaz en l’air !');
+    } else if (tilt <= DRIVING.trial.perfectAngle) {
+      this.van.boost();
+      this.shout('PARFAIT !', '#95d5b2');
+    }
+  }
+
+  /** Accident: a few biscuits lost, then back to the last checkpoint. */
+  private crash(advice: string, thrownBack = false): void {
+    this.phase = 'crash';
+    this.crashes++;
+    this.van.crash(thrownBack);
+    this.cameras.main.shake(260, 0.01);
+    Sfx.play(this, 'thud');
+    this.shout('CRAC !', '#ff6b6b');
+    const lost = this.collectibles.lose(DRIVING.trial.crashFine);
+    bus.emit(EV.toast, lost > 0 ? `${advice} −${lost} biscuit${lost > 1 ? 's' : ''}` : advice);
+    this.time.delayedCall(DRIVING.trial.respawnDelay, () => {
+      this.van.respawn(this.checkpoints.respawnX);
+      this.phase = 'drive';
+      this.cameras.main.scrollX = this.cameraTarget();
+      this.cameras.main.fadeIn(300, 43, 35, 64);
+    });
+  }
+
+  /** Big word popping above the van. */
+  private shout(text: string, color: string): void {
+    const t = this.add
+      .text(this.van.x, this.van.y - 190, text, { fontFamily: FONT, fontSize: '38px', fontStyle: 'bold', color, stroke: '#2b2340', strokeThickness: 8 })
+      .setOrigin(0.5)
+      .setDepth(DRIVE_DEPTH.effects);
+    this.tweens.add({ targets: t, x: t.x + 90, y: t.y - 40, alpha: { from: 1, to: 0 }, duration: 900, delay: 150, onComplete: () => t.destroy() });
   }
 
   private cameraTarget(): number {
@@ -319,6 +378,7 @@ export class DriveScene extends Phaser.Scene {
       knocked: this.enemies.knocked,
       enemies: this.enemies.total,
       flashed: this.flashed,
+      crashes: this.crashes,
       title: def.story.outroTitle,
       lines: def.story.outro,
       next: def.next,
