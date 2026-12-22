@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { FONT } from '../config/gameConfig';
+import { Music } from '../audio/Music';
 import { PixelButton } from '../ui/PixelButton';
 import { Progress } from '../core/Progress';
 import { FIRST_LEVEL, LEVEL_ORDER, sceneForLevel } from '../levels';
@@ -15,6 +16,7 @@ export class TitleScene extends Phaser.Scene {
 
   create(): void {
     this.starting = false;
+    Music.stop();
     const { width: W, height: H } = this.scale;
     const isTouch = this.sys.game.device.input.touch;
 

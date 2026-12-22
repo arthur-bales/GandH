@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
 import { RECORDINGS, soundKey } from '../config/sounds';
+import { bus, EV } from '../core/events';
 
 /**
  * Sound effects. Most are real recordings, listed in `src/config/sounds.ts`.
  * An effect without a recording, or whose file failed to load, is synthesised
  * with the Web Audio API (retro blips and noise bursts).
- * Music will be a separate system.
+ * Music: src/audio/Music.ts.
  */
 export type SfxName =
   | 'biscuit' | 'jump' | 'bounce' | 'dig' | 'bark' | 'engine' | 'bonk' | 'land' | 'door' | 'thud' | 'skid' | 'honk' | 'flash'
@@ -249,6 +250,7 @@ export const Sfx = {
     } catch {
       /* ignore */
     }
+    bus.emit(EV.soundMuted, on);
   },
 
   play(scene: Phaser.Scene, name: SfxName, opts: PlayOptions = {}): void {

@@ -12,6 +12,7 @@ export const EV = {
   healthChanged: 'health-changed', // (CharacterId, hp, max)
   prompt: 'prompt', // (text | null)
   toast: 'toast', // (text)
+  soundMuted: 'sound-muted', // (muted: boolean)
   pauseRequested: 'pause-requested',
   // driving levels
   dialog: 'dialog', // (who: CharacterId | null, text)  null closes the bubble
