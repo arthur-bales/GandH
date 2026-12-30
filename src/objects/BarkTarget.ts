@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { HIGHLIGHT, highlight, unhighlight } from '../utils/highlight';
+import { lightFlash } from '../render/Stage';
 import { DEPTH } from '../config/gameConfig';
 import type { Character } from '../characters/Character';
 import type { Activatable, Interactable } from './types';
@@ -50,6 +51,7 @@ export class BarkTarget implements Interactable {
   hearBark(x: number, y: number): boolean {
     if (Phaser.Math.Distance.Between(x, y, this.x, this.y) > this.radius) return false;
     if (this.skin) {
+      lightFlash(this.scene, this.x, this.y - 62, 0x66dcff, 420, 1, 1100);
       this.bell.clearTint();
       this.scene.tweens.add({ targets: this.bell, x: { from: this.x - 3, to: this.x + 3 }, duration: 50, yoyo: true, repeat: 5, onComplete: () => this.bell.setX(this.x) });
       if (this.glow) {

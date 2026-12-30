@@ -29,6 +29,7 @@
     "phaser": "^3.90.0"
   },
   "devDependencies": {
+    "playwright": "^1.66.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"
   }

@@ -311,11 +311,7 @@ export class UIScene extends Phaser.Scene {
         );
         return;
       }
-<<<<<<< HEAD
-      this.overlay = this.panel(r.title ?? 'Niveau terminé !', [...(r.lines ?? []), `Petits gâteaux : ${r.collected} / ${r.total}`, `Temps : ${m}:${s}`], [
-=======
-      this.overlay = pixelPanel(this, r.title ?? 'Niveau terminé !', [...(r.lines ?? []), `Biscuits : ${r.collected} / ${r.total}`, `Temps : ${m}:${s}`], [
->>>>>>> origin/main
+      this.overlay = pixelPanel(this, r.title ?? 'Niveau terminé !', [...(r.lines ?? []), `Petits gâteaux : ${r.collected} / ${r.total}`, `Temps : ${m}:${s}`], [
         { label: 'Niveau suivant  ▶', action: () => (def.next ? this.startLevel(def.next) : this.toast('Le prochain niveau arrive bientôt !')) },
         { label: 'Rejouer', action: () => this.restart() },
         { label: 'Menu principal', action: () => this.toTitle() },

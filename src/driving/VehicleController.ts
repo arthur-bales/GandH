@@ -3,6 +3,7 @@ import { DRIVING } from '../config/driving';
 import { ROAD } from '../config/road';
 import { Sfx } from '../audio/Sfx';
 import type { DriveFrame } from './DrivingInput';
+import { softShadow } from '../render/textures';
 import { DRIVE_DEPTH } from './RoadManager';
 
 /** What the van needs to know about the road under it. */
@@ -25,7 +26,7 @@ export class VehicleController {
   readonly root: Phaser.GameObjects.Container;
   private chassis: Phaser.GameObjects.Container;
   private wheels: Phaser.GameObjects.Image[] = [];
-  private shadow: Phaser.GameObjects.Ellipse;
+  private shadow: Phaser.GameObjects.Image;
   /** Bottom-centre (wheel contact line). */
   x: number;
   y: number;
@@ -63,7 +64,7 @@ export class VehicleController {
     this.y = ground.groundY(x);
     const tex = scene.textures.get(textureKey).getSourceImage() as HTMLImageElement;
     const s = V.scale;
-    this.shadow = scene.add.ellipse(x, this.y + 4, tex.width * s * 0.9, 18, 0x1a1428, 0.32).setDepth(DRIVE_DEPTH.vehicle - 1);
+    this.shadow = softShadow(scene, x, this.y + 4, tex.width * s * 0.96, 26, 0.62).setDepth(DRIVE_DEPTH.vehicle - 1);
     const body = scene.add.image(0, 0, textureKey).setOrigin(0.5, 1).setScale(s);
     this.chassis = scene.add.container(0, 0, [body]);
     const W = ROAD.manifest.traficWheels;
@@ -289,7 +290,7 @@ export class VehicleController {
     const sink = Math.abs(Math.sin(this.root.rotation - slopeAngle)) * this.displayWidth * 0.32;
     this.root.setPosition(this.x, Math.min(this.y, gy - sink));
     const lift = Phaser.Math.Clamp((gy - this.y) / 300, 0, 0.7);
-    this.shadow.setPosition(this.x, gy + 4).setScale(1 - lift, 1 - lift).setAlpha(0.32 * (1 - lift));
+    this.shadow.setPosition(this.x, gy + 4).setDisplaySize(this.displayWidth * 1.2 * (1 - lift), 36 * (1 - lift)).setAlpha(0.62 * (1 - lift));
 
     // --- particles
     this.fxTimer -= dt;

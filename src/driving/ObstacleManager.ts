@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { ROAD } from '../config/road';
 import type { DrivingObstacleDef } from '../levels/types';
 import { DRIVE_DEPTH, ROAD_LAYOUT } from './RoadManager';
+import { softShadow } from '../render/textures';
 import type { VehicleController } from './VehicleController';
 
 /** Look and hit box of each kind of obstacle (world px; `halfW` / `height` are a bit smaller than the picture). */
@@ -19,7 +20,7 @@ export class ObstacleManager {
   constructor(scene: Phaser.Scene, defs: DrivingObstacleDef[]) {
     for (const d of defs) {
       const k = KINDS[d.kind];
-      scene.add.ellipse(d.x, ROAD_LAYOUT.laneY + 12, k.halfW * 2.5, 16, 0x1a1428, 0.35).setDepth(DRIVE_DEPTH.enemies - 2);
+      softShadow(scene, d.x, ROAD_LAYOUT.laneY + 13, k.halfW * 2.7, 22, 0.6).setDepth(DRIVE_DEPTH.enemies - 2);
       scene.add
         .image(d.x, ROAD_LAYOUT.laneY + 16, k.key)
         .setOrigin(0.5, 1)

@@ -78,6 +78,18 @@ export class BossArena {
     this.right = Math.round(right);
   }
 
+  /** Creates the soft ground shadow used by the fighters. */
+  shadow(width: number): Phaser.GameObjects.Ellipse {
+    return this.scene.add.ellipse(
+      this.centerX,
+      this.groundY + 2,
+      width,
+      18,
+      0x0b0812,
+      0.28
+    ).setDepth(BOSS_DEPTH.boss - 1);
+  }
+
   /** Clamp a fighter's centre x so its body (half width `hw`) stays inside the walls. */
   clamp(x: number, hw: number): number {
     return Phaser.Math.Clamp(x, this.left + hw, this.right - hw);
@@ -91,10 +103,5 @@ export class BossArena {
   get couchSeat(): { x: number; y: number } {
     const c = BOSS_ASSETS.manifest.room.couch;
     return { x: this.roomLeft + ((c.left + c.right) / 2) * this.roomScale, y: c.seat * this.roomScale };
-  }
-
-  /** Soft shadow under a fighter. */
-  shadow(width: number): Phaser.GameObjects.Ellipse {
-    return this.scene.add.ellipse(0, this.groundY, width, width * 0.16, 0x1a1428, 0.28).setDepth(BOSS_DEPTH.shadows);
   }
 }

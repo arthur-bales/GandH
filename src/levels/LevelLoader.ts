@@ -43,6 +43,7 @@ export interface BuiltLevel {
   onCamera: ((cam: Phaser.Cameras.Scene2D.Camera) => void)[];
   /** Bushes, grass… that rustle when a character runs through them. */
   plants: Foliage[];
+  decor: { def: DecorDef; img: Phaser.GameObjects.Image }[];
   /** Static terrain and decor, hidden while off screen. */
   culler: StaticCuller;
 }
@@ -81,6 +82,7 @@ export class LevelLoader {
       hints: [],
       vehicle: null,
       plants: [],
+      decor: [],
       onCamera: [],
       culler: new StaticCuller(),
     };
@@ -315,6 +317,7 @@ export class LevelLoader {
     if (d.sway) {
       scene.tweens.add({ targets: img, angle: { from: -2, to: 2 }, duration: 1800 + ((d.x * 7) % 900), yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     }
+    level.decor.push({ def: d, img });
     level.culler.add(img);
     if (Foliage.KEYS.has(d.key) && !d.sway) level.plants.push(new Foliage(scene, img));
   }

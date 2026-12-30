@@ -61,6 +61,9 @@ export class Checkpoint {
   private flag: Phaser.GameObjects.Image;
   private glow?: Phaser.GameObjects.Image;
   reached = false;
+  get lamp(): { x: number; y: number; color: number } | undefined {
+    return this.skin ? { x: this.x + 8, y: this.y - this.flag.height * 0.42, color: 0xffd27a } : undefined;
+  }
   /** Given by the scene. */
   fx?: Fx;
   constructor(private scene: Phaser.Scene, readonly x: number, readonly y: number, private skin?: string) {
