@@ -30,7 +30,7 @@ export class BossArena {
   readonly roomLeft: number;
   readonly roomScale: number;
 
-  constructor(private scene: Phaser.Scene, touch: boolean) {
+  constructor(scene: Phaser.Scene, touch: boolean) {
     const M = BOSS_ASSETS.manifest;
     const cam = scene.cameras.main;
     const zoom = ARENA.zoom;
@@ -89,10 +89,5 @@ export class BossArena {
   get couchSeat(): { x: number; y: number } {
     const c = BOSS_ASSETS.manifest.room.couch;
     return { x: this.roomLeft + ((c.left + c.right) / 2) * this.roomScale, y: c.seat * this.roomScale };
-  }
-
-  /** Soft shadow under a fighter. */
-  shadow(width: number): Phaser.GameObjects.Ellipse {
-    return this.scene.add.ellipse(0, this.groundY, width, width * 0.16, 0x1a1428, 0.28).setDepth(BOSS_DEPTH.shadows);
   }
 }

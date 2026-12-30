@@ -21,6 +21,7 @@ import { Sfx } from '../audio/Sfx';
 import { BodySmoother } from '../utils/BodySmoother';
 import { Fx } from '../utils/Fx';
 import { hitStop, isFrozen } from '../utils/hitStop';
+import { dressForest } from '../render/forest';
 import { updateHighlights } from '../utils/highlight';
 import { registerCharacterAnimations } from '../characters/animationRegistry';
 import { Progress } from '../core/Progress';
@@ -117,6 +118,8 @@ export class GameScene extends Phaser.Scene {
     this.collectibles = new CollectibleSystem(this.level.biscuits, total);
     this.interactions = new InteractionSystem(this, this.level.interactables, this.level.barkTargets, this.collectibles);
     this.interactions.touchMode = this.sys.game.device.input.touch;
+
+    dressForest(this, this.level, all, this.npcs.values(), () => this.chars.active);
 
     this.setupColliders(all);
     // gates never close onto a character or a block standing in the doorway
@@ -426,11 +429,14 @@ export class GameScene extends Phaser.Scene {
         this.tweens.add({ targets: c, x: doorX + (c === human ? -10 : 14), alpha: 0, duration: 520, ease: 'Quad.easeIn' });
       });
     });
-    const shadow = van.getData('shadow') as Phaser.GameObjects.Ellipse | undefined;
+    const shadow = van.getData('shadow') as Phaser.GameObjects.Image | undefined;
     this.time.delayedCall(1700, () => {
       this.cameras.main.shake(120, 0.004); // door slams
       Sfx.play(this, 'door');
-      this.time.delayedCall(250, () => Sfx.play(this, 'engine'));
+      this.time.delayedCall(250, () => {
+        Sfx.play(this, 'engine');
+        van.setData('lights', true);
+      });
       const dir = van.flipX ? -1 : 1;
       const rearX = () => van.x - dir * van.displayWidth * 0.5;
       const puffs = this.time.addEvent({

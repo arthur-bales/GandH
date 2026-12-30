@@ -4,6 +4,7 @@ import { BOSS, HARLEY_ATTACK } from '../config/boss';
 import { FONT } from '../config/gameConfig';
 import type { Dog } from '../characters/Dog';
 import type { InputFrame } from '../input/InputManager';
+import { lightFlash } from '../render/Stage';
 import { hitStop } from '../utils/hitStop';
 import { BOSS_DEPTH, type BossArena } from './BossArena';
 import type { ChihuahuaAI } from './ChihuahuaAI';
@@ -140,6 +141,7 @@ export class BossFightController {
     this.scene.cameras.main.shake(ko ? 320 : 110, ko ? 0.011 : 0.005);
     if (ko) this.scene.time.delayedCall(60, () => Sfx.play(this.scene, 'bonk'));
     this.popWord(Phaser.Utils.Array.GetRandom(WORDS), x, y - 30, '#ffd166', true);
+    lightFlash(this.scene, x, y, 0xffd890, ko ? 420 : 240, 1, ko ? 900 : 380);
     // little stars burst
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;

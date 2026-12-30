@@ -53,6 +53,8 @@ export class RoadManager {
   private bumps: { x: number; w: number }[] = [];
   private sky!: Phaser.GameObjects.Graphics;
   house!: Phaser.GameObjects.Image;
+  /** What stands on the verge (contact shadows, street lamps). */
+  readonly standing: { key: string; x: number; w: number; h: number; flipX: boolean }[] = [];
 
   constructor(private scene: Phaser.Scene, readonly def: DrivingLevelDefinition) {
     this.buildBackground();
@@ -149,18 +151,20 @@ export class RoadManager {
         continue;
       }
       const front = p.layer === 'front';
-      s.add
+      const img = s.add
         .image(p.x, front ? 728 : ROAD_LAYOUT.roadTop + 8, key)
         .setOrigin(0.5, 1)
         .setScale(p.scale ?? 1)
         .setFlipX(!!p.flipX)
         .setDepth(front ? DRIVE_DEPTH.propsFront : DRIVE_DEPTH.propsBack);
+      if (!front) this.standing.push({ key: p.key, x: p.x, w: img.displayWidth, h: img.displayHeight, flipX: !!p.flipX });
     }
   }
 
   private buildHouse(): void {
     const h = this.def.house;
     this.house = this.scene.add.image(h.x, ROAD_LAYOUT.roadTop + 12, ROAD.house).setOrigin(0.5, 1).setDepth(DRIVE_DEPTH.house);
+    this.standing.push({ key: 'house', x: h.x, w: this.house.displayWidth, h: this.house.displayHeight, flipX: false });
     // chimney smoke (the wisp of the source picture was green-keyed: drawn here instead)
     const chimneyX = this.house.x + this.house.displayWidth * 0.22;
     const chimneyY = this.house.y - this.house.displayHeight * 0.96;

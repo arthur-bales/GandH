@@ -20,6 +20,7 @@
     "playtest:music": "node tests/music.cjs",
     "sounds": "python3 tools/process_sounds.py",
     "playtest:level4": "node tests/level4.cjs",
+    "playtest:visuals": "node tests/visuals.cjs",
     "playtest:polish": "node tests/polish.cjs",
     "playtest:regressions": "node tests/regressions.cjs"
   },

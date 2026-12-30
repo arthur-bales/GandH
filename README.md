@@ -75,6 +75,26 @@ le bouton « gueet » de la planche n'est pas utilisé).
 - manifeste `src/config/generated/forest.assets.json` : tailles + ligne de marche de chaque objet
   (pour poser les personnages sur les îlots, rondins et champignons).
 
+## Rendu et effets visuels
+
+Tous les effets sont dans `src/render/` et leurs réglages dans `src/config/visuals.ts` (un bloc par niveau).
+Aucun sprite, aucune collision et aucune commande n'est modifié.
+
+- **Éclairage** (`LightMap.ts`) : lumière ambiante, zones sombres et sources sont dessinées dans une texture
+  au quart de l'écran, posée sur le niveau en « multiplier par deux » (gris moyen = image d'origine).
+  La lumière ambiante évolue avec l'avancée dans le niveau. `lightFlash()` : éclat bref lié à un événement.
+- **Ombres** (`Shadows.ts`) : projetées au sol, plus petites et plus pâles avec la hauteur, coupées au bord
+  des plateformes, repoussées par les lampes proches.
+- **Occlusion** (`forest.ts`, `road.ts`) : calculée une fois au chargement d'après la forme du niveau.
+- **Profondeur et atmosphère** (`Atmosphere.ts`) : silhouettes, brume, rayons, feuillages proches, lucioles, brise.
+- **Passe finale** (`GradePipeline.ts`) : bloom limité à ce qu'une lumière éclaire, relief près des lampes
+  (à la place de normal maps), étalonnage, vignette. Chaque pixel reste à sa place ; l'interface n'est pas touchée.
+- **Qualité** (`quality.ts`) : les effets baissent d'eux-mêmes si l'appareil ne suit pas.
+  `?fx=high|medium|low` dans l'adresse impose un niveau.
+
+`npm run playtest:visuals` vérifie que la partie est identique avec et sans effets, la netteté, les ombres et la mémoire.
+Sans carte graphique, le rendu logiciel est lent : lancer `playtest` avec `'http://localhost:5173/?fx=off'`.
+
 ## Architecture
 
 ```

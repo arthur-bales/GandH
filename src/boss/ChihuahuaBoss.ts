@@ -50,7 +50,6 @@ export function registerChihuahuaAnimations(scene: Phaser.Scene): void {
  */
 export class ChihuahuaBoss {
   readonly sprite: Phaser.GameObjects.Sprite;
-  private shadow: Phaser.GameObjects.Ellipse;
   private stars?: Phaser.GameObjects.Container;
   private alert?: Phaser.GameObjects.Text;
   private bubbleBox?: Phaser.GameObjects.Container;
@@ -68,7 +67,6 @@ export class ChihuahuaBoss {
     this.x = x;
     this.sprite = scene.add.sprite(x, arena.groundY, BOSS_ASSETS.chihuahua, M.animations.idle.start).setDepth(BOSS_DEPTH.boss);
     this.sprite.setScale(this.baseScale);
-    this.shadow = arena.shadow(BOSS.body.width * 1.25);
     this.face(-1);
     this.play('idle');
   }
@@ -121,8 +119,6 @@ export class ChihuahuaBoss {
 
   update(): void {
     this.sprite.setPosition(this.x + this.jitter, this.arena.groundY - this.lift).setScale(this.baseScale * this.squash.x, this.baseScale * this.squash.y);
-    const s = Phaser.Math.Clamp(1 - this.lift / 220, 0.4, 1);
-    this.shadow.setPosition(this.x - this.facing * 8, this.arena.groundY + 2).setScale(s).setAlpha(0.28 * s);
     const headY = this.sprite.y - BOSS.height - 4;
     this.stars?.setPosition(this.x + this.facing * 14, headY);
     this.alert?.setPosition(this.x + this.facing * 20, headY - 14);
@@ -230,7 +226,6 @@ export class ChihuahuaBoss {
     this.dizzy(false);
     this.warn(false);
     this.bubbleBox?.destroy();
-    this.shadow.destroy();
     this.sprite.destroy();
   }
 }

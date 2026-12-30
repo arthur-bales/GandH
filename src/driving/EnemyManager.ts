@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { DRIVING } from '../config/driving';
 import { FONT, GAME_HEIGHT } from '../config/gameConfig';
 import { ROAD, villainFrame } from '../config/road';
+import { lightFlash } from '../render/Stage';
 import { Sfx } from '../audio/Sfx';
 import type { DrivingEnemyDef } from '../levels/types';
 import { DRIVE_DEPTH } from './RoadManager';
@@ -187,6 +188,7 @@ export class Protester {
 
   private burst(x: number, y: number): void {
     const sc = this.scene;
+    lightFlash(sc, x, y, 0xffe9a0, 260, 0.8, 350);
     const words = ['POW !', 'BOING !', 'PAF !', 'BADABOUM !', 'POUF !'];
     const star = sc.add.graphics().setDepth(DRIVE_DEPTH.effects);
     const pts: number[] = [];

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { Sfx } from '../audio/Sfx';
 import { HIGHLIGHT, highlight } from '../utils/highlight';
+import { lightFlash } from '../render/Stage';
 import { DEPTH, FONT } from '../config/gameConfig';
 
 /** Biscuits picked up in a row (s between two): each one chimes a little higher. */
@@ -102,6 +103,7 @@ export class Biscuit extends Phaser.Physics.Arcade.Image {
     lastPick = now;
     Sfx.play(this.scene, 'biscuit', { chime: 1 + series * SERIES.step });
     this.body.enable = false;
+    lightFlash(this.scene, this.x, this.y, 0xffd27a, 150, 0.7, 380);
     const s = this.scene;
     s.tweens.killTweensOf(this); // idle, reveal or pop animation still running
     // collect animation: pop up, spin, fade + sparkles + "+1"

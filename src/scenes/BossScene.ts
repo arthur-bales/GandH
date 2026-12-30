@@ -19,6 +19,7 @@ import type { EndScreenLayout } from '../ui/EndScreen';
 import { FONT } from '../config/gameConfig';
 import { BodySmoother } from '../utils/BodySmoother';
 import { Fx } from '../utils/Fx';
+import { dressLivingRoom } from '../render/livingRoom';
 import { isFrozen } from '../utils/hitStop';
 
 const MAX_DT = 1 / 30;
@@ -121,6 +122,8 @@ export class BossScene extends Phaser.Scene {
       this.boss.dust(6, -this.boss.facing);
       this.fight.popWord('BONK !', this.boss.x + this.boss.facing * 30, this.boss.top - 20, '#ffd166', true);
     };
+
+    dressLivingRoom(this, A, this.harley, this.boss);
 
     this.fight = new BossFightController(this, A, this.harley, this.boss, this.ai);
     this.fight.onBossHit = (hp) => this.onBossHit(hp);

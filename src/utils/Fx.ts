@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { lightFlash } from '../render/Stage';
 
 const DUST = [0xd8c3a0, 0xb99b74, 0x9a7b57];
 const LEAVES = [0x8fd16a, 0x5f9e3a, 0xc6e48b];
@@ -16,7 +17,7 @@ export class Fx {
   /** Push given to the next dust particles (px/s, sideways). */
   private push = 0;
 
-  constructor(scene: Phaser.Scene, depth: number, dustTint: number[] = DUST) {
+  constructor(private scene: Phaser.Scene, depth: number, dustTint: number[] = DUST) {
     const R = Phaser.Math.FloatBetween;
     this.dustE = scene.add
       .particles(0, 0, 'px', {
@@ -75,5 +76,6 @@ export class Fx {
 
   sparkle(x: number, y: number, count: number): void {
     this.sparkE.emitParticleAt(x, y, count);
+    lightFlash(this.scene, x, y);
   }
 }

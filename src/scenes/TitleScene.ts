@@ -4,6 +4,7 @@ import { Music } from '../audio/Music';
 import { PixelButton } from '../ui/PixelButton';
 import { Progress } from '../core/Progress';
 import { FIRST_LEVEL, LEVEL_ORDER, sceneForLevel } from '../levels';
+import { dressTitle } from '../render/title';
 
 
 /** Title screen: illustrated backdrop, bouncing logo, pixel-art "Jouer" button. */
@@ -29,6 +30,8 @@ export class TitleScene extends Phaser.Scene {
     // soft vignette so the logo / button always read well
     const shade = this.add.graphics();
     shade.fillGradientStyle(0x1a1428, 0x1a1428, 0x1a1428, 0x1a1428, 0.45, 0.45, 0, 0).fillRect(0, 0, W, H * 0.45);
+
+    dressTitle(this);
 
     // --- logo: centred, slightly above the middle
     const logo = this.add.image(W / 2, 0, 'title_logo').setOrigin(0.5, 1);

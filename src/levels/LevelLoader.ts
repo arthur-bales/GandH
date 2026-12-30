@@ -16,6 +16,7 @@ import { DECOR_SETS, propInfo } from '../config/forest';
 import type { Activatable, Interactable } from '../objects/types';
 import type { Character } from '../characters/Character';
 import { Foliage } from '../objects/Foliage';
+import { softShadow } from '../render/textures';
 import { StaticCuller } from '../utils/StaticCuller';
 
 /** Everything a loaded level exposes to the game systems. */
@@ -43,6 +44,8 @@ export interface BuiltLevel {
   onCamera: ((cam: Phaser.Cameras.Scene2D.Camera) => void)[];
   /** Bushes, grass… that rustle when a character runs through them. */
   plants: Foliage[];
+  /** Every decor sprite with its definition (lighting, breeze). */
+  decor: { def: DecorDef; img: Phaser.GameObjects.Image }[];
   /** Static terrain and decor, hidden while off screen. */
   culler: StaticCuller;
 }
@@ -81,6 +84,7 @@ export class LevelLoader {
       hints: [],
       vehicle: null,
       plants: [],
+      decor: [],
       onCamera: [],
       culler: new StaticCuller(),
     };
@@ -93,7 +97,7 @@ export class LevelLoader {
     if (v && scene.textures.exists(v.key)) {
       // drawn as is (no decor tint): it is the family's own van
       level.vehicle = scene.add.image(v.x, v.y + 4, v.key).setOrigin(0.5, 1).setScale(v.scale).setFlipX(!!v.flipX).setDepth(DEPTH.objects - 1);
-      const shadow = scene.add.ellipse(v.x, v.y + 2, level.vehicle.displayWidth * 0.9, 22, 0x0b0812, 0.45).setDepth(DEPTH.objects - 2);
+      const shadow = softShadow(scene, v.x, v.y + 2, level.vehicle.displayWidth * 0.95, 26, 0.62).setDepth(DEPTH.objects - 2);
       level.vehicle.setData('shadow', shadow);
     }
 
@@ -316,6 +320,7 @@ export class LevelLoader {
       scene.tweens.add({ targets: img, angle: { from: -2, to: 2 }, duration: 1800 + ((d.x * 7) % 900), yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     }
     level.culler.add(img);
+    level.decor.push({ def: d, img });
     if (Foliage.KEYS.has(d.key) && !d.sway) level.plants.push(new Foliage(scene, img));
   }
 

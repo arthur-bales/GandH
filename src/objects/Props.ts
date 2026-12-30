@@ -55,12 +55,20 @@ export class Hazard {
   }
 }
 
+/** The lamp of the lantern sprites: place from the foot (fraction of the picture), colour of the flame. */
+const LANTERNS: Record<string, { x: number; y: number; color: number }> = {
+  forest_lantern_green: { x: -0.09, y: 0.44, color: 0xe6f070 },
+  forest_lantern_post: { x: 0.25, y: 0.37, color: 0xffb45a },
+};
+
 /** Respawn point, activated on touch. */
 export class Checkpoint {
   readonly zone: Phaser.GameObjects.Zone;
   private flag: Phaser.GameObjects.Image;
   private glow?: Phaser.GameObjects.Image;
   reached = false;
+  /** The flame, for the lighting. */
+  readonly lamp?: { x: number; y: number; color: number };
   /** Given by the scene. */
   fx?: Fx;
   constructor(private scene: Phaser.Scene, readonly x: number, readonly y: number, private skin?: string) {
@@ -68,7 +76,9 @@ export class Checkpoint {
       // lantern: dim until reached, then lit with a soft halo
       this.flag = scene.add.image(x, y + 4, skin).setOrigin(0.5, 1).setDepth(DEPTH.objects - 1).setTint(0x6d6a80);
       highlight(scene, this.flag, HIGHLIGHT.checkpoint, 3);
-      this.glow = scene.add.image(x + 8, y - this.flag.height * 0.42, 'soft_glow').setTint(0xffd27a).setAlpha(0).setScale(1.1).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.objects);
+      const l = LANTERNS[skin] ?? { x: 0, y: 0.42, color: 0xffd27a };
+      this.lamp = { x: x + l.x * this.flag.width, y: y + 4 - l.y * this.flag.height, color: l.color };
+      this.glow = scene.add.image(this.lamp.x, this.lamp.y, 'soft_glow').setTint(l.color).setAlpha(0).setScale(1.1).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.objects);
     } else {
       this.flag = scene.add.image(x, y, 'checkpoint_off').setOrigin(0.15, 1).setDepth(DEPTH.objects - 1);
     }
@@ -83,8 +93,8 @@ export class Checkpoint {
     if (this.skin) {
       this.scene.tweens.add({ targets: this.flag, scaleY: { from: 0.86, to: 1 }, scaleX: { from: 1.1, to: 1 }, duration: 420, ease: 'Back.easeOut' });
       this.flag.clearTint();
-      this.glow?.setAlpha(0.8);
-      if (this.glow) this.scene.tweens.add({ targets: this.glow, alpha: 0.5, scale: 1.35, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.glow?.setAlpha(0.24);
+      if (this.glow) this.scene.tweens.add({ targets: this.glow, alpha: 0.14, scale: 1.35, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       return;
     }
     this.flag.setTexture('checkpoint_on');
