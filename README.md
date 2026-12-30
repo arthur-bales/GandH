@@ -105,7 +105,7 @@ levier, tunnel, creusement, aboiement, flair, plateforme mobile, chute/réappari
 (« Niveau suivant » du niveau 1 au niveau 2, « Recommencer »), écrans de fin conservés après une rotation / un redimensionnement
 (plateforme, conduite, boss), décor hors écran masqué puis réaffiché.
 
-`npm run playtest:polish` (`tests/polish.cjs`, 21 vérifications) : Échap maintenu, temps figé en pause, même saut à 60, 144 et 240 images/s,
+`npm run playtest:polish` (`tests/polish.cjs`, 22 vérifications) : Échap maintenu, temps figé en pause, même saut à 60, 144 et 240 images/s,
 actions simultanées, creusement interrompu, menus pressés plusieurs fois, 100 s de touches au hasard par niveau, 20 redémarrages et 2 minutes sans jouer
 (rien ne s'accumule). Le test fait avancer le jeu lui-même : son résultat ne dépend pas de la machine.
 

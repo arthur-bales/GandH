@@ -56,6 +56,17 @@ void loadFonts().then(() => {
   // handy for tests / debugging from the browser console
   (window as unknown as { __game?: unknown }).__game = game;
 
+  // Phaser hands each key event to the scenes at once, but only empties its queue at the end
+  // of the frame: during a slow frame, fast presses were replayed several times (the pause
+  // menu opened and closed by itself). Registered after Phaser's own listeners.
+  game.events.once(Phaser.Core.Events.READY, () => {
+    const keyboard = game.input.keyboard as unknown as { queue: KeyboardEvent[] } | null;
+    if (!keyboard) return;
+    const handled = () => (keyboard.queue = []);
+    window.addEventListener('keydown', handled);
+    window.addEventListener('keyup', handled);
+  });
+
   // Orientation change / window resize: adapt the logical width (scenes listen to the scale 'resize' event).
   let resizeTimer: number | undefined;
   window.addEventListener('resize', () => {

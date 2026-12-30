@@ -66,6 +66,24 @@ const check = (name, ok, info = '') => {
       check('holding Échap opens the pause menu once', pause.seen.every(Boolean), pause.seen.join());
       check('the level time stops during the pause', pause.during === 0 && Math.abs(pause.after - 1) < 0.1, JSON.stringify(pause));
 
+      const fast = await p.evaluate(() => {
+        let n = 0;
+        const count = () => n++;
+        S('UI').input.keyboard.on('keydown-F', count);
+        for (let i = 0; i < 4; i++) {
+          for (const type of ['keydown', 'keyup']) {
+            const e = new KeyboardEvent(type, { code: 'KeyF', key: 'f' });
+            Object.defineProperty(e, 'keyCode', { value: 70 });
+            window.dispatchEvent(e);
+            const t0 = performance.now();
+            while (performance.now() - t0 < 2);
+          }
+        }
+        run(2);
+        return n;
+      });
+      check('4 presses during one slow frame count 4 times', fast === 4, String(fast));
+
       const jumps = await p.evaluate(() => {
         const c = S('Game').chars.active;
         const height = (dt, mash) => {
