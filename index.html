@@ -2,9 +2,12 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Georges & Harley" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="theme-color" content="#2b2340" />
     <title>Harley & moi — prototype</title>
     <style>
@@ -15,12 +18,19 @@
         display: none; position: fixed; inset: 0; z-index: 10; background: #2b2340; color: #fff;
         font: 600 20px/1.4 system-ui, sans-serif; align-items: center; justify-content: center; text-align: center; padding: 24px;
       }
+      #install-hint { display: none; margin-top: 28px; font-weight: 400; font-size: 16px; opacity: 0.85; }
+      .iphone-browser #install-hint { display: block; }
       @media (orientation: portrait) and (pointer: coarse) { #rotate-hint { display: flex; } }
     </style>
   </head>
   <body>
     <div id="game"></div>
-    <div id="rotate-hint">↻ Tourne ton téléphone en mode paysage pour jouer</div>
+    <div id="rotate-hint">
+      <div>
+        ↻ Tourne ton téléphone en mode paysage pour jouer
+        <div id="install-hint">Pour jouer en plein écran&nbsp;: bouton Partager, puis «&nbsp;Sur l’écran d’accueil&nbsp;». Lance ensuite le jeu depuis son icône.</div>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

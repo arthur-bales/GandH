@@ -3,6 +3,7 @@ import { illustratedEndScreen, lig, storyPage } from '../ui/EndScreen';
 import { Sfx } from '../audio/Sfx';
 import { FONT } from '../config/gameConfig';
 import { bus, EV } from '../core/events';
+import { safeSides } from '../ui/safeArea';
 import { CHARACTERS, type CharacterId } from '../config/characters';
 import { SPRITE_MANIFESTS, textureKey } from '../config/animations';
 import { DRIVING, KMH } from '../config/driving';
@@ -65,7 +66,7 @@ export class DrivingHUD extends Phaser.Scene {
     // --- biscuits (top-left, same pill as the platformer levels)
     const pill = this.add.graphics();
     pill.fillStyle(DARK, 0.55).fillRoundedRect(16, 16, 190, 56, 28);
-    this.add.image(48, 44, 'biscuit').setScale(1.05);
+    const biscuit = this.add.image(48, 44, 'biscuit').setScale(1.05);
     this.biscuitText = this.add.text(78, 44, '0 / 0', { fontFamily: FONT, fontSize: '28px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0, 0.5);
 
     // --- protesters cleared (under the biscuits): the villain's head as icon
@@ -75,14 +76,18 @@ export class DrivingHUD extends Phaser.Scene {
     head.setCrop(V.frameWidth * 0.18, 0, V.frameWidth * 0.62, V.frameHeight * 0.36).setOrigin(V.anchor.x, 0.18);
     this.koText = this.add.text(78, 108, '0 / 0', { fontFamily: FONT, fontSize: '28px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0, 0.5);
 
+    // both panels stay clear of the notch
+    const safe = safeSides(this);
+    this.add.container(safe.left, 0, [pill, biscuit, this.biscuitText, head, this.koText]);
+
     // --- trip to the house (top-centre)
     this.buildProgress(W);
 
     // --- speedometer (top-right, over the sky: never hides the road)
-    this.buildSpeedometer(W - 90, 168);
+    this.buildSpeedometer(W - safe.right - 90, 168);
 
     // --- pause button (top-right)
-    this.pauseBtn = this.buildPauseButton(W - 85, 48);
+    this.pauseBtn = this.buildPauseButton(W - safe.right - 85, 48);
 
     // --- keyboard help (desktop)
     this.add

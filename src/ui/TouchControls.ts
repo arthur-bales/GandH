@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { FONT } from '../config/gameConfig';
+import { safeSides } from './safeArea';
 import { VirtualInput } from '../input/VirtualInput';
 import { CHARACTERS, type CharacterId } from '../config/characters';
 import { SPRITE_MANIFESTS, textureKey } from '../config/animations';
@@ -48,10 +49,13 @@ export class TouchControls {
   enabled = true;
 
   constructor(private scene: Phaser.Scene, private isTouch: boolean) {
-    const { width: W, height: H } = scene.scale;
+    const H = scene.scale.height;
+    const safe = safeSides(scene);
+    const L = safe.left;
+    const W = scene.scale.width - safe.right; // right edge of the area clear of the notch
     scene.input.addPointer(4);
-    this.add('left', 110, H - 110, 66, '◀', 0xffffff, true, false, 'btn_left');
-    this.add('right', 270, H - 110, 66, '▶', 0xffffff, true, false, 'btn_right');
+    this.add('left', L + 110, H - 110, 66, '◀', 0xffffff, true, false, 'btn_left');
+    this.add('right', L + 270, H - 110, 66, '▶', 0xffffff, true, false, 'btn_right');
     this.add('jump', W - 120, H - 120, 74, '⤒', 0x8ecae6, true, false, 'btn_jump');
     this.add('interact', W - 275, H - 95, 56, '✋', 0xffd166, true, false, 'btn_dig', true); // dog: dig skin
     this.add('sniff', W - 260, H - 235, 52, '👃', 0xb7e4c7, true, true, 'btn_sniff');

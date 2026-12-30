@@ -11,6 +11,15 @@ npm run build        # build de production dans dist/
 URL utiles : `?anims` ouvre directement le banc de test des animations, `?play` (ou `?level=forest1`) saute l'écran d'accueil,
 `?level=test` ouvre le niveau de test (les deux personnages, toutes les mécaniques).
 
+## Plein écran sur iPhone
+
+Safari ne permet pas aux pages web de masquer ses barres sur iPhone. Il faut ajouter le jeu à l'écran d'accueil
+(Partager, puis « Sur l'écran d'accueil ») et le lancer depuis son icône. L'écran « Tourne ton téléphone » l'explique.
+L'image passe sous l'encoche ; `src/ui/safeArea.ts` garde les boutons et les compteurs à côté.
+Bug connu d'iOS 27 (WebKit 336512) : lancé téléphone déjà à l'horizontale, le jeu peut laisser une bande vide ;
+le remettre à la verticale puis à l'horizontale la fait disparaître.
+Test : `node tests/fullscreen.cjs`.
+
 ## Niveau 1 — Perdu dans la forêt
 
 Harley s'est perdu dans la forêt et doit retrouver Georges, qui l'attend au bout du niveau. Seul Harley

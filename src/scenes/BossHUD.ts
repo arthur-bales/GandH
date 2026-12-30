@@ -4,6 +4,7 @@ import { BOSS } from '../config/boss';
 import { FONT } from '../config/gameConfig';
 import { CHARACTERS } from '../config/characters';
 import { bus, EV } from '../core/events';
+import { safeSides } from '../ui/safeArea';
 import { VirtualInput } from '../input/VirtualInput';
 import { BossHealthBar } from '../ui/BossHealthBar';
 import { illustratedEndScreen, lig } from '../ui/EndScreen';
@@ -50,8 +51,9 @@ export class BossHUD extends Phaser.Scene {
     const pill = this.add.graphics();
     pill.fillStyle(DARK, 0.55).fillRoundedRect(16, 16, 196, 52, 26);
     pill.fillStyle(CHARACTERS.dog.uiColor, 1).fillCircle(40, 42, 9);
-    this.add.text(56, 42, CHARACTERS.dog.displayName, { fontFamily: FONT, fontSize: '20px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0, 0.5);
+    const harley = this.add.text(56, 42, CHARACTERS.dog.displayName, { fontFamily: FONT, fontSize: '20px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0, 0.5);
     this.hearts = this.add.graphics();
+    this.add.container(safeSides(this).left, 0, [pill, harley, this.hearts]); // clear of the notch
 
     // --- boss health bar (top-centre, shown by the intro)
     this.bar = new BossHealthBar(this, W / 2 + 20, 50, Math.min(440, W * 0.34));

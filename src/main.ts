@@ -19,6 +19,12 @@ function widthForWindow(): number {
   return Math.min(GAME_WIDTH_MAX, Math.max(GAME_WIDTH_MIN, w)) & ~1;
 }
 
+// iPhone browsers refuse full screen to web pages: only the home screen icon hides their bars.
+// The « turn your phone » screen explains it, unless the game already runs from that icon.
+if (/iPhone|iPod/.test(navigator.userAgent) && !(navigator as { standalone?: boolean }).standalone) {
+  document.documentElement.classList.add('iphone-browser');
+}
+
 /** Phaser draws text on canvases: the web font must be ready before the first text is created. */
 async function loadFonts(): Promise<void> {
   try {

@@ -13,6 +13,7 @@
     "decor": "python3 tools/process_forest.py",
     "playtest:forest": "node tests/forest.cjs",
     "playtest:forest2": "node tests/forest2.cjs",
+    "playtest:fullscreen": "node tests/fullscreen.cjs",
     "road": "python3 tools/process_road.py",
     "playtest:road3": "node tests/road3.cjs",
     "boss": "python3 tools/process_boss.py",

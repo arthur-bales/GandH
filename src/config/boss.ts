@@ -47,7 +47,7 @@ export const ARENA = {
    * Touch devices: keep the fighters out of the screen corners covered by the
    * buttons (screen px from the edges), as long as the arena stays this wide.
    */
-  touchSafe: { left: 345, right: 205, minWidth: 820 },
+  touchSafe: { left: 345, right: 205, minWidth: 780 },
 };
 
 export const BOSS = {

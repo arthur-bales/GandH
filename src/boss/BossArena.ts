@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { ARENA, BOSS_ASSETS } from '../config/boss';
+import { safeSides } from '../ui/safeArea';
 
 export const BOSS_DEPTH = {
   room: -100,
@@ -65,8 +66,9 @@ export class BossArena {
     let right = Math.min(this.width, this.roomLeft + roomW) - ARENA.wallMargin;
     if (touch) {
       const S = ARENA.touchSafe;
-      const tl = S.left / zoom;
-      const tr = this.width - S.right / zoom;
+      const safe = safeSides(scene); // the buttons are moved away from the notch
+      const tl = (S.left + safe.left) / zoom;
+      const tr = this.width - (S.right + safe.right) / zoom;
       if (tr - tl >= S.minWidth / zoom) {
         left = Math.max(left, tl);
         right = Math.min(right, tr);
