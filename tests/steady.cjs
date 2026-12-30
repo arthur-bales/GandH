@@ -15,7 +15,6 @@ const inject = () => {
     const STEP = 1000 / 60;
     g.loop.sleep();
     g.loop.wake = () => {};
-    g.loop._coolDown = 0; // the start-up phase of Phaser's own loop is over
     let t = g.loop.time || performance.now();
     let last = performance.now();
     let n = 0;
@@ -25,7 +24,7 @@ const inject = () => {
       last = now - last > 200 ? now : last + steps * STEP;
       while (steps-- > 0) {
         t += STEP;
-        Object.assign(g.loop, { time: t, now: t, delta: STEP, frame: g.loop.frame + 1 });
+        Object.assign(g.loop, { time: t, now: t, delta: STEP, frame: g.loop.frame + 1, _coolDown: 0 });
         if (++n % 8 === 0) g.step(t, STEP);
         else g.headlessStep(t, STEP);
       }
