@@ -1,18 +1,18 @@
 import Phaser from 'phaser';
-import { LEVEL_MUSIC, MUSIC_VOLUME } from '../config/music';
+import { LEVEL_MUSIC, MUSIC_VOLUME, TITLE_MUSIC } from '../config/music';
 import { bus, EV } from '../core/events';
 import { Sfx } from './Sfx';
 
 /**
- * Background music of the levels. The songs last over three minutes: they are
+ * Background music of the title screen and of the levels. The songs last over three minutes: they are
  * streamed by a single <audio> element (decoded in memory, each would take about
- * 70 MB) and only the current level's file is downloaded. The element goes through
+ * 70 MB) and only the current file is downloaded. The element goes through
  * the game's AudioContext, because iOS ignores `audio.volume`.
  */
 let element: HTMLAudioElement | undefined;
 let ctx: AudioContext | undefined;
 let gain: GainNode | undefined;
-/** File of the current level, or undefined when there is no music. */
+/** Current file, or undefined when there is no music. */
 let track: string | undefined;
 let paused = false;
 let ended = false;
@@ -49,24 +49,34 @@ function sync(): void {
     element.pause();
     return;
   }
-  const volume = ended ? MUSIC_VOLUME.ended : MUSIC_VOLUME.level;
+  const volume = track === TITLE_MUSIC ? MUSIC_VOLUME.title : ended ? MUSIC_VOLUME.ended : MUSIC_VOLUME.level;
   if (ctx && gain) gain.gain.setTargetAtTime(volume, ctx.currentTime, 0.3);
   else element.volume = volume;
   if (element.paused) void element.play().catch(() => {}); // refused: retried on the next key press / tap
 }
 
+/** Changes the song. The same one goes on without starting over. */
+function change(scene: Phaser.Scene, next: string | undefined): void {
+  const el = setup(scene);
+  if (next !== track) {
+    track = next;
+    el.pause();
+    if (next) el.src = next;
+  }
+  paused = false;
+  ended = false;
+}
+
 export const Music = {
+  /** Browsers keep the page silent until the first key press / tap. */
+  isLocked(scene: Phaser.Scene): boolean {
+    const sm = scene.sound as Phaser.Sound.BaseSoundManager & { context?: AudioContext };
+    return sm.context ? sm.context.state === 'suspended' : sm.locked;
+  },
+
   /** Called when a level starts. Restarting the same level lets its song go on. */
   playLevel(scene: Phaser.Scene, levelId: string): void {
-    const el = setup(scene);
-    const next = LEVEL_MUSIC[levelId];
-    if (next !== track) {
-      track = next;
-      el.pause();
-      if (next) el.src = next;
-    }
-    paused = false;
-    ended = false;
+    change(scene, LEVEL_MUSIC[levelId]);
 
     const onPause = () => {
       paused = true;
@@ -86,9 +96,8 @@ export const Music = {
     sync();
   },
 
-  /** Back to the title screen. */
-  stop(): void {
-    track = undefined;
+  playTitle(scene: Phaser.Scene): void {
+    change(scene, TITLE_MUSIC);
     sync();
   },
 };

@@ -144,6 +144,9 @@ ffmpeg -i chanson.m4a -map 0:a:0 -map_metadata -1 -af volume=-3dB -c:a libmp3lam
 
 Chansons fournies par Arthur, créées avec Suno.
 
+L'écran d'accueil joue `title.mp3` (CC0, voir [`public/assets/music/CREDITS.md`](public/assets/music/CREDITS.md)). Les navigateurs interdisent le son avant un premier appui :
+au premier chargement, l'écran affiche donc « Clique ou appuie sur une touche » avant le menu.
+
 ## Niveau 2 — Retrouver le Trafic
 
 `src/levels/forest2.ts` : Harley et Georges sont jouables (TAB / bouton CHANGER). Le niveau apprend le changement de personnage :
