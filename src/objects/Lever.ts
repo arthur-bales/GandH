@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { HIGHLIGHT, highlight } from '../utils/highlight';
+import { Sfx } from '../audio/Sfx';
 import { DEPTH } from '../config/gameConfig';
 import type { Character } from '../characters/Character';
 import type { Activatable, Interactable } from './types';
@@ -8,6 +9,7 @@ import type { Activatable, Interactable } from './types';
 export class Lever implements Interactable {
   readonly area: Phaser.Geom.Rectangle;
   readonly promptPosition: Phaser.Math.Vector2;
+  readonly needsGround = true;
   on = false;
   private handle: Phaser.GameObjects.Image;
 
@@ -33,7 +35,8 @@ export class Lever implements Interactable {
     c.facing = this.handle.x >= c.x ? 1 : -1;
     c.playAction('interact');
     this.on = !this.on;
-    this.scene.tweens.add({ targets: this.handle, angle: this.on ? 35 : -35, duration: 260, ease: 'Back.easeOut' });
+    this.scene.tweens.add({ targets: this.handle, angle: this.on ? 35 : -35, duration: 260, ease: 'Back.easeOut', delay: 90 });
+    this.scene.time.delayedCall(110, () => Sfx.play(this.scene, 'lever'));
     this.scene.time.delayedCall(200, () => this.targets.forEach((t) => t.setActivated(this.on)));
   }
 }

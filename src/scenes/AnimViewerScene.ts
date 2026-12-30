@@ -65,8 +65,8 @@ export class AnimViewerScene extends Phaser.Scene {
 
     const close = this.add.text(W - 20, 20, this.standalone ? '▶ Jouer' : '✕ Fermer (V)', { fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#ffffff', backgroundColor: '#2b2340', padding: { x: 12, y: 6 } }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
     close.on('pointerdown', () => this.close());
-    this.input.keyboard?.on('keydown-V', () => this.close());
-    this.input.keyboard?.on('keydown-ESC', () => this.close());
+    this.input.keyboard?.on('keydown-V', (e: KeyboardEvent) => !e.repeat && this.close());
+    this.input.keyboard?.on('keydown-ESC', (e: KeyboardEvent) => !e.repeat && this.close());
   }
 
   private close(): void {

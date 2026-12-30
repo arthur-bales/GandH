@@ -171,6 +171,7 @@ function check(name, ok, info = '') {
     const flat = (l) => l.flatMap((o) => (o.list ? [o, ...flat(o.list)] : [o]));
     const btn = flat(window.__game.scene.getScene('UI').children.list).find((o) => o.list && o.list.some((t) => t.type === 'Text' && t.text.includes('Niveau suivant')));
     btn.emit('pointerdown');
+    btn.emit('pointerup');
   });
   await page.waitForFunction(() => window.__game.scene.getScene('Game')?.level?.def.id === 'forest2' && window.__game.scene.getScene('Game').chars, null, { timeout: 15000 }).catch(() => {});
   const next2 = await G_(() => { const sc = window.__game.scene.getScene('Game'); return { id: sc.level.def.id, chars: sc.chars.characters.map((c) => c.id) }; });

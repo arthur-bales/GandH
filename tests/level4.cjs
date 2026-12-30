@@ -154,7 +154,7 @@ function installHelpers() {
   const clickBtn = (label, pg = page) => pg.evaluate((l) => {
     const flat = (a) => a.flatMap((o) => (o.list ? [o, ...flat(o.list)] : [o]));
     const b = flat(window.__game.scene.getScene('BossUI').children.list).find((o) => o.list && o.list.some((t) => t.type === 'Text' && t.text.replace(/‌/g, '').includes(l)));
-    if (b) b.emit('pointerdown');
+    if (b) { b.emit('pointerdown'); b.emit('pointerup'); }
     return !!b;
   }, label);
   const bot = (name) => E((n) => { window.__bot = n ? window.__bots[n] : null; if (!n) window.__bots.idle(null, window.__virtualInput); }, name);

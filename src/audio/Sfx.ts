@@ -10,12 +10,15 @@ import { bus, EV } from '../core/events';
  */
 export type SfxName =
   | 'biscuit' | 'jump' | 'bounce' | 'dig' | 'bark' | 'engine' | 'bonk' | 'land' | 'door' | 'thud' | 'skid' | 'honk' | 'flash'
+  | 'step' | 'lever' | 'gate' | 'checkpoint' | 'switch' | 'sniff' | 'reveal' | 'scrape' | 'click'
   | 'growl' | 'snap' | 'whoosh' | 'hit' | 'yelp' | 'hurt' | 'victory' | 'defeat';
 
 interface PlayOptions {
   /** Pitch multiplier (e.g. the human jumps lower than the dog). */
   pitch?: number;
   volume?: number;
+  /** Extra pitch of the synthesised layer only (the chime of a series of biscuits). */
+  chime?: number;
 }
 
 const MASTER_VOLUME = 0.32;
@@ -114,6 +117,40 @@ const SYNTH: Record<SfxName, (ctx: AudioContext, p: number, v: number) => void> 
     tone(ctx, { type: 'square', f0: 1319, dur: 0.16, vol: 0.5, at: 0.07 }, p, v);
     tone(ctx, { type: 'triangle', f0: 2637, f1: 3136, dur: 0.18, vol: 0.25, at: 0.07 }, p, v);
   },
+  // paw / shoe on the grass (fallback of the recording)
+  step: (ctx, p, v) => noise(ctx, 0, 0.05, 0.25 * v, 900 * p, 0.8),
+  // wooden clack
+  lever: (ctx, p, v) => {
+    noise(ctx, 0, 0.05, 0.6 * v, 1400 * p, 1.2);
+    tone(ctx, { type: 'square', f0: 240, f1: 120, dur: 0.09, vol: 0.4, at: 0.03 }, p, v);
+  },
+  // heavy stone sliding, then settling
+  gate: (ctx, p, v) => {
+    for (let i = 0; i < 6; i++) noise(ctx, i * 0.1, 0.16, 0.5 * v, (240 - i * 12) * p, 0.8);
+    tone(ctx, { type: 'sine', f0: 62, f1: 44, dur: 0.62, vol: 0.55 }, p, v);
+    tone(ctx, { type: 'sine', f0: 120, f1: 45, dur: 0.18, vol: 0.7, at: 0.6 }, p, v);
+  },
+  // checkpoint: three soft rising notes
+  checkpoint: (ctx, p, v) => {
+    [659, 880, 1319].forEach((f, i) => tone(ctx, { type: 'triangle', f0: f, dur: i === 2 ? 0.45 : 0.16, vol: 0.4, at: i * 0.09 }, p, v));
+  },
+  // from one character to the other
+  switch: (ctx, p, v) => {
+    tone(ctx, { type: 'triangle', f0: 440, f1: 660, dur: 0.07, vol: 0.4 }, p, v);
+    tone(ctx, { type: 'triangle', f0: 660, f1: 880, dur: 0.1, vol: 0.35, at: 0.06 }, p, v);
+  },
+  // three short breaths
+  sniff: (ctx, p, v) => {
+    for (let i = 0; i < 3; i++) noise(ctx, i * 0.14, 0.09, 0.32 * v, (2200 + i * 350) * p, 1.1);
+  },
+  // something hidden appears
+  reveal: (ctx, p, v) => {
+    [784, 988, 1175, 1568].forEach((f, i) => tone(ctx, { type: 'triangle', f0: f, dur: 0.2, vol: 0.3, at: i * 0.06 }, p, v));
+  },
+  // stone block pushed on the ground
+  scrape: (ctx, p, v) => noise(ctx, 0, 0.26, 0.42 * v, 320 * p, 0.7),
+  // menu button
+  click: (ctx, p, v) => tone(ctx, { type: 'square', f0: 520, f1: 780, dur: 0.06, vol: 0.22 }, p, v),
   // classic rising "boop"
   jump: (ctx, p, v) => {
     tone(ctx, { type: 'square', f0: 250, f1: 640, dur: 0.17, vol: 0.38 }, p, v);
@@ -229,7 +266,9 @@ function playRecording(scene: Phaser.Scene, name: SfxName, pitch: number, volume
   const others = loaded.filter((f) => f !== lastTake.get(name));
   const take = Phaser.Utils.Array.GetRandom(others.length ? others : loaded);
   lastTake.set(name, take);
-  const sound = scene.sound.add(soundKey(take), { volume: volume * RECORDINGS[name]!.volume, rate: pitch * (RECORDINGS[name]!.pitch ?? 1) });
+  const spread = RECORDINGS[name]!.vary ?? 0;
+  const vary = 1 + (Math.random() * 2 - 1) * spread;
+  const sound = scene.sound.add(soundKey(take), { volume: volume * RECORDINGS[name]!.volume, rate: pitch * (RECORDINGS[name]!.pitch ?? 1) * vary });
   playing.add(sound);
   sound.once(Phaser.Sound.Events.COMPLETE, () => sound.destroy());
   sound.once(Phaser.Sound.Events.DESTROY, () => playing.delete(sound));
@@ -273,6 +312,6 @@ export const Sfx = {
     if (ctx.state !== 'running') return; // still locked: wait for the first key press / tap
     const recorded = playRecording(scene, name, pitch, volume);
     const synth = recorded ? RECORDINGS[name]?.synth ?? 0 : 1;
-    if (synth > 0) SYNTH[name](ctx, pitch, volume * synth);
+    if (synth > 0) SYNTH[name](ctx, pitch * (opts.chime ?? 1), volume * synth);
   },
 };

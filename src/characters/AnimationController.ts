@@ -8,6 +8,8 @@ interface ActionState {
   settings: AnimationSettings;
   onComplete?: () => void;
   timer?: Phaser.Time.TimerEvent;
+  /** Stops waiting for the end of the animation. */
+  unlisten?: () => void;
 }
 
 export interface LocomotionState {
@@ -102,9 +104,10 @@ export class AnimationController {
       this.sprite.play(key);
       const anim = this.sprite.anims.currentAnim;
       if (anim && anim.repeat !== -1) {
-        this.sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE_KEY + key, () => {
-          if (this.action === state) this.endAction(true);
-        });
+        const event = Phaser.Animations.Events.ANIMATION_COMPLETE_KEY + key;
+        const done = () => this.action === state && this.endAction(true);
+        this.sprite.once(event, done);
+        state.unlisten = () => this.sprite.off(event, done);
         return true;
       }
     }
@@ -125,6 +128,7 @@ export class AnimationController {
     if (!a) return;
     this.action = null;
     a.timer?.remove(false);
+    a.unlisten?.();
     this.current = null; // force locomotion to re-apply
     if (completed) a.onComplete?.();
   }

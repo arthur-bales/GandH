@@ -18,6 +18,9 @@ import { SPRITE_MANIFESTS, animKey, textureKey } from '../config/animations';
 import { DEPTH } from '../config/gameConfig';
 import { Music } from '../audio/Music';
 import { Sfx } from '../audio/Sfx';
+import { BodySmoother } from '../utils/BodySmoother';
+import { Fx } from '../utils/Fx';
+import { hitStop, isFrozen } from '../utils/hitStop';
 import { updateHighlights } from '../utils/highlight';
 import { registerCharacterAnimations } from '../characters/animationRegistry';
 import { Progress } from '../core/Progress';
@@ -42,7 +45,10 @@ export class GameScene extends Phaser.Scene {
   private interactions!: InteractionSystem;
   private respawn = new Map<Character, { x: number; y: number }>();
   private finished = false;
-  private startTime = 0;
+  /** Time played in this level (s): the pause menu does not count. */
+  playTime = 0;
+  private fx!: Fx;
+  private pushFx = 0;
   private levelId = '';
   /** Non-playable characters standing in the level (by character id). */
   npcs = new Map<CharacterId, Phaser.GameObjects.Sprite>();
@@ -63,6 +69,8 @@ export class GameScene extends Phaser.Scene {
   init(data: { levelId?: string }): void {
     this.levelId = data.levelId ?? FIRST_LEVEL;
     this.finished = false;
+    this.playTime = 0;
+    this.pushFx = 0;
     this.respawn.clear();
     this.npcs.clear();
     this.introShown = false;
@@ -101,6 +109,7 @@ export class GameScene extends Phaser.Scene {
     const camera = new CameraController(this, def.width, def.height);
     this.chars = new CharacterManager(this, all, playable.includes(def.startCharacter) ? def.startCharacter : playable[0], camera);
     this.input2 = new InputManager(this);
+    this.setupEffects(all);
 
     const total =
       def.objects.filter((o) => o.type === 'biscuit').length +
@@ -125,7 +134,6 @@ export class GameScene extends Phaser.Scene {
     });
 
     VirtualInput.reset();
-    this.startTime = this.time.now;
     // the HUD is rebuilt for every level start: its layout depends on the level
     // (playable characters, switch button, story card, hints waiting for it)
     this.scene.stop('UI');
@@ -148,6 +156,20 @@ export class GameScene extends Phaser.Scene {
     this.npcs.set(id, spr);
   }
 
+  /** Dust, leaves… and bodies drawn smoothly on every screen. */
+  private setupEffects(chars: Character[]): void {
+    this.fx = new Fx(this, DEPTH.effects);
+    for (const c of chars) c.fx = this.fx;
+    for (const o of [...this.level.gates, ...this.level.bouncePads, ...this.level.checkpoints]) o.fx = this.fx;
+    const smoother = new BodySmoother(this);
+    for (const c of chars) smoother.add(c, c.squash);
+    for (const o of [...this.level.crates, ...this.level.movingPlatforms]) smoother.add(o);
+    // the halos follow what is drawn: updated last
+    const halos = () => updateHighlights(this);
+    this.events.on(Phaser.Scenes.Events.POST_UPDATE, halos);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.POST_UPDATE, halos));
+  }
+
   private setupColliders(chars: Character[]): void {
     const L = this.level;
     const gates = L.gates.map((g) => g.sprite);
@@ -162,6 +184,7 @@ export class GameScene extends Phaser.Scene {
         this.physics.add.overlap(c, h.zone, () => {
           if (c.hurt(h.zone.x)) {
             h.snap();
+            this.hurtFeedback(c);
             if (c.health <= 0) this.die(c, false);
           }
         }),
@@ -191,6 +214,13 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  /** A blow must be felt: cry, short freeze (the trap already shakes the screen). */
+  private hurtFeedback(c: Character): void {
+    if (c.id === 'dog') Sfx.play(this, 'hurt');
+    else Sfx.play(this, 'hit', { pitch: 0.8 });
+    if (c === this.chars.active) hitStop(this, 70);
+  }
+
   private onCrateContact(c: Character, crate: Crate): void {
     if (!c.has('pushCrates')) return;
     const b = c.body;
@@ -198,6 +228,11 @@ export class GameScene extends Phaser.Scene {
     if (dir === 0 || !c.isControlled || this.lastMoveX !== dir) return;
     if (!(b.blocked.down || b.touching.down)) return;
     c.pushTime = 0.15;
+    if (this.playTime >= this.pushFx && Math.abs(crate.body.velocity.x) > 20) {
+      this.pushFx = this.playTime + 0.24;
+      Sfx.play(this, 'scrape');
+      this.fx.dust(crate.x - dir * crate.displayWidth * 0.4, crate.body.bottom, 3, -dir * 50);
+    }
     // the crate goes slightly slower than the pusher so contact is kept every step
     crate.push(dir, c.def.movement.maxSpeed * c.def.movement.pushSpeedFactor * 0.95);
   }
@@ -205,7 +240,8 @@ export class GameScene extends Phaser.Scene {
   private lastMoveX = 0;
 
   update(time: number, delta: number): void {
-    const dt = Math.min(delta / 1000, MAX_DT);
+    const dt = isFrozen(this) ? 0 : Math.min(delta / 1000, MAX_DT);
+    if (!this.finished) this.playTime += dt;
     const input = this.input2.read();
     this.lastMoveX = input.moveX;
 
@@ -220,7 +256,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.level.movingPlatforms.forEach((m) => m.step(dt));
     this.level.crates.forEach((cr) => cr.step(dt));
-    this.interactions.update(active, this.finished ? NO_INPUT : input);
+    this.interactions.update(active, this.finished ? NO_INPUT : input, dt);
     this.collectibles.update(this.chars.characters);
     this.chars.update(time, dt);
 
@@ -228,7 +264,7 @@ export class GameScene extends Phaser.Scene {
     for (const p of this.level.parallax) p.obj.tilePositionX = cam.scrollX * p.factor;
     for (const f of this.level.onCamera) f(cam);
     this.level.culler.update(cam);
-    updateHighlights(this);
+    for (const p of this.level.plants) p.update(this.chars.characters, this.fx);
     for (const s of this.level.signs) s.update(active.x, active.y);
     this.updatePlates();
     this.updateHints(active);
@@ -294,7 +330,11 @@ export class GameScene extends Phaser.Scene {
     if (pit) c.takeDamage(1);
     const fatal = c.health <= 0;
     c.controlsEnabled = false;
-    c.body.setAllowGravity(false);
+    // in a pit the character is already off screen; hit on the ground, it falls where it stands
+    if (pit) {
+      c.body.setAllowGravity(false);
+      this.hurtFeedback(c);
+    }
     c.body.setVelocity(0, 0);
     c.clearBlink();
     if (fatal) {
@@ -314,6 +354,8 @@ export class GameScene extends Phaser.Scene {
         bus.emit(EV.toast, `${c.def.displayName} repart du dernier point de passage`);
       }
       c.hurtBlink();
+      c.squash.kick(0.2);
+      this.fx.sparkle(r.x, r.y - c.def.body.height / 2, 8);
     });
   }
 
@@ -338,7 +380,9 @@ export class GameScene extends Phaser.Scene {
     this.finished = true;
     const def = this.level.def;
     const story = def.story;
-    const time = (this.time.now - this.startTime) / 1000;
+    const time = this.playTime;
+    this.chars.hideArrow();
+    this.time.delayedCall(this.level.vehicle ? 500 : 350, () => Sfx.play(this, 'victory', { volume: 0.8 }));
     Progress.complete(def.id, { biscuits: this.collectibles.collected, total: this.collectibles.total, time }, def.next);
     const result: LevelResult = { collected: this.collectibles.collected, total: this.collectibles.total, time, title: story?.outroTitle, lines: story?.outro };
     const announce = () => {
@@ -372,6 +416,7 @@ export class GameScene extends Phaser.Scene {
     this.chars.characters.forEach((c, i) => {
       this.time.delayedCall(900 + i * 250, () => {
         c.controlsEnabled = false;
+        c.clearBlink();
         c.body.setVelocity(0, 0);
         c.body.setAllowGravity(false);
         c.body.enable = false;
@@ -384,7 +429,8 @@ export class GameScene extends Phaser.Scene {
     const shadow = van.getData('shadow') as Phaser.GameObjects.Ellipse | undefined;
     this.time.delayedCall(1700, () => {
       this.cameras.main.shake(120, 0.004); // door slams
-      Sfx.play(this, 'engine');
+      Sfx.play(this, 'door');
+      this.time.delayedCall(250, () => Sfx.play(this, 'engine'));
       const dir = van.flipX ? -1 : 1;
       const rearX = () => van.x - dir * van.displayWidth * 0.5;
       const puffs = this.time.addEvent({
@@ -405,7 +451,6 @@ export class GameScene extends Phaser.Scene {
         onComplete: () => puffs.remove(),
       });
     });
-    void dog;
   }
 
   /** Reunion: the NPC turns toward the player and hearts fly up between them. */

@@ -49,6 +49,7 @@ SOUNDS = {
     'hit_3': [('FGHTImpt_PunchRegular_OS_03.ogg', 0, None, 0, 1)],
     # five paw strokes, on the rhythm of the digging animation
     'dig': [(f'FEETHmn_ShoeDirtRun_OS_0{i + 1}.ogg', 0, 0.2, i * 0.15, 1) for i in range(5)],
+    **{f'step_{i}': [(f'FEETHmn_ShoeDirtRun_OS_0{i}.ogg', 0, 0.16, 0, 1)] for i in range(1, 6)},
     'land': [('VEHDoor_CarTrunkClose_OS_01.ogg', 0, None, 0, 1)],
     'door': [('VEHDoor_CarDoorClose_OS_01.ogg', 0, None, 0, 1)],
     'thud_1': [('FEETHmn_ShoeWoodLand_OS_01.ogg', 0, None, 0, 1)],

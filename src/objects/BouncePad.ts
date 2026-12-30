@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { HIGHLIGHT, highlight } from '../utils/highlight';
+import type { Fx } from '../utils/Fx';
 import { DEPTH } from '../config/gameConfig';
 import type { Character } from '../characters/Character';
 
@@ -11,6 +12,8 @@ export class BouncePad {
   readonly zone: Phaser.GameObjects.Zone;
   private img: Phaser.GameObjects.Image | null = null;
   private baseScale = 1;
+  /** Given by the scene. */
+  fx?: Fx;
 
   constructor(
     private scene: Phaser.Scene,
@@ -43,10 +46,12 @@ export class BouncePad {
   onContact(c: Character): void {
     if (!c.body.touching.down || c.dead) return;
     c.launch(this.height);
+    this.fx?.sparkle(c.x, c.y, 7);
     if (!this.img) return;
     const s = this.baseScale;
     this.scene.tweens.killTweensOf(this.img);
     this.img.setScale(s);
-    this.scene.tweens.add({ targets: this.img, scaleY: s * 0.78, scaleX: s * 1.12, duration: 90, yoyo: true, ease: 'Quad.easeOut', onComplete: () => this.img?.setScale(s) });
+    this.scene.tweens.add({ targets: this.img, scaleY: s * 0.78, scaleX: s * 1.12, duration: 70, ease: 'Quad.easeOut',
+      onComplete: () => this.img && this.scene.tweens.add({ targets: this.img, scaleX: s, scaleY: s, duration: 520, ease: 'Elastic.easeOut' }) });
   }
 }

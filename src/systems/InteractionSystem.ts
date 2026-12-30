@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { Sfx } from '../audio/Sfx';
 import { DEPTH, FONT } from '../config/gameConfig';
+import { lig } from '../ui/lig';
 import { bus, EV } from '../core/events';
 import type { Character } from '../characters/Character';
 import type { InputFrame } from '../input/InputManager';
@@ -9,6 +10,10 @@ import type { BarkTarget } from '../objects/BarkTarget';
 import type { CollectibleSystem } from './CollectibleSystem';
 
 const SNIFF_RADIUS = 340;
+/** An action asked for a little too early (in the air, end of another action) still happens (s). */
+const ACTION_BUFFER = 0.3;
+
+type Action = 'interact' | 'bark' | 'sniff';
 
 /**
  * Context-sensitive interactions of the active character, and the dog's
@@ -21,6 +26,8 @@ export class InteractionSystem {
   private bubbleBg: Phaser.GameObjects.Graphics;
   private current: Interactable | null = null;
   private lastPrompt = '';
+  private readonly promptPos = new Phaser.Math.Vector2();
+  private pending?: { action: Action; left: number; by: Character };
   touchMode = false;
 
   constructor(
@@ -62,7 +69,10 @@ export class InteractionSystem {
     return !('dug' in it && (it as { dug: boolean }).dug);
   }
 
-  update(c: Character, input: InputFrame): void {
+  update(c: Character, input: InputFrame, dt: number): void {
+    if (this.pending && ((this.pending.left -= dt) <= 0 || this.pending.by !== c)) this.pending = undefined;
+    const asked: Action | undefined = input.interactPressed ? 'interact' : input.barkPressed ? 'bark' : input.sniffPressed ? 'sniff' : undefined;
+    if (asked) this.pending = { action: asked, left: ACTION_BUFFER, by: c };
     const busy = this.busy(c) || !c.controlsEnabled;
     this.current = busy ? null : this.findBest(c);
 
@@ -73,16 +83,19 @@ export class InteractionSystem {
     } else if (!busy && c.has('sniff') && this.collectibles.hiddenNear(c.x, c.y, SNIFF_RADIUS).length > 0) {
       prompt = `${this.touchMode ? '👃' : 'R'} : Renifler — ça sent le biscuit !`;
     }
-    this.showPrompt(prompt, this.current ? this.current.promptPosition : new Phaser.Math.Vector2(c.x, c.y - c.def.visualHeight - 45));
+    this.showPrompt(prompt, this.current ? this.current.promptPosition : this.promptPos.set(c.x, c.y - c.def.visualHeight - 45));
 
-    if (busy) return;
-    if (input.interactPressed) {
+    if (busy || !this.pending) return;
+    const { action } = this.pending;
+    if (action === 'interact' && this.current?.needsGround && this.current.canInteract(c) && !c.onGround) return; // on landing
+    this.pending = undefined;
+    if (action === 'interact') {
       if (this.current && this.current.canInteract(c)) this.current.interact(c);
       else if (this.current) bus.emit(EV.toast, this.current.promptText(c));
       else bus.emit(EV.toast, c.has('dig') ? 'Rien à creuser ici' : 'Rien à utiliser ici');
-    } else if (input.barkPressed && c.has('bark')) {
+    } else if (action === 'bark' && c.has('bark')) {
       this.bark(c);
-    } else if (input.sniffPressed && c.has('sniff')) {
+    } else if (action === 'sniff' && c.has('sniff')) {
       this.sniff(c);
     }
   }
@@ -95,7 +108,7 @@ export class InteractionSystem {
     }
     if (text !== this.lastPrompt) {
       this.lastPrompt = text;
-      this.bubbleText.setText(text);
+      this.bubbleText.setText(lig(text));
       const w = this.bubbleText.width + 32;
       const h = this.bubbleText.height + 16;
       // pixel-style box: square corners, thick dark border, golden inner line
@@ -113,6 +126,8 @@ export class InteractionSystem {
     const mx = c.x + c.facing * c.def.body.width * 0.7;
     const my = c.y - c.def.body.height * 0.8;
     this.scene.time.delayedCall(180, () => {
+      if (c.dead || !c.controlsEnabled) return; // hit or fallen meanwhile
+      c.squash.kick(0.08);
       Sfx.play(this.scene, 'bark');
       const ring = this.scene.add.image(mx, my, 'ring').setScale(0.1).setAlpha(0.9).setDepth(DEPTH.effects);
       this.scene.tweens.add({ targets: ring, scale: 1.4, alpha: 0, duration: 450, onComplete: () => ring.destroy() });
@@ -130,6 +145,7 @@ export class InteractionSystem {
   sniff(c: Character): void {
     if (this.busy(c) || !c.has('sniff')) return;
     if (!c.playAction('sniff')) return;
+    Sfx.play(this.scene, 'sniff');
     const nx = c.x + c.facing * c.def.body.width * 0.6;
     const ny = c.y - c.def.body.height * 0.4;
     const p = this.scene.add.particles(nx, ny, 'dot', {
