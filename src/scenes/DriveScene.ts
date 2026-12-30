@@ -22,6 +22,7 @@ import { BalanceGauge } from '../driving/BalanceGauge';
 import { DrivingInput, NO_DRIVE, VirtualPedals } from '../driving/DrivingInput';
 import { EngineSound } from '../driving/EngineSound';
 import { Fx } from '../utils/Fx';
+import { dressRoad } from '../render/road';
 import { hitStop, isFrozen } from '../utils/hitStop';
 
 const MAX_DT = 1 / 30;
@@ -136,6 +137,8 @@ export class DriveScene extends Phaser.Scene {
     this.enemies.onTooSlow = () => bus.emit(EV.toast, "Trop lent ! Prends de l'élan !");
 
     this.van.onLanding = (tilt) => this.landed(tilt);
+
+    dressRoad(this, this.road, this.van, this.enemies, biscuits);
 
     this.cameras.main.scrollX = this.cameraTarget();
     this.road.update(this.cameras.main, 0);

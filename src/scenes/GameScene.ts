@@ -20,6 +20,7 @@ import { Music } from '../audio/Music';
 import { Sfx } from '../audio/Sfx';
 import { BodySmoother } from '../utils/BodySmoother';
 import { Fx } from '../utils/Fx';
+import { dressForest } from '../render/forest';
 import { hitStop, isFrozen } from '../utils/hitStop';
 import { updateHighlights } from '../utils/highlight';
 import { registerCharacterAnimations } from '../characters/animationRegistry';
@@ -117,6 +118,8 @@ export class GameScene extends Phaser.Scene {
     this.collectibles = new CollectibleSystem(this.level.biscuits, total);
     this.interactions = new InteractionSystem(this, this.level.interactables, this.level.barkTargets, this.collectibles);
     this.interactions.touchMode = this.sys.game.device.input.touch;
+
+    dressForest(this, this.level, all, this.npcs.values(), () => this.chars.active);
 
     this.setupColliders(all);
     // gates never close onto a character or a block standing in the doorway
