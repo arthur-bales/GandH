@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { FONT } from '../config/gameConfig';
 import { Music } from '../audio/Music';
+import { Sfx } from '../audio/Sfx';
 import { PixelButton } from '../ui/PixelButton';
 import { Progress } from '../core/Progress';
 import { FIRST_LEVEL, LEVEL_ORDER, sceneForLevel } from '../levels';
@@ -9,6 +10,8 @@ import { FIRST_LEVEL, LEVEL_ORDER, sceneForLevel } from '../levels';
 /** Title screen: illustrated backdrop, bouncing logo, pixel-art "Jouer" button. */
 export class TitleScene extends Phaser.Scene {
   private starting = false;
+  /** "Press to start" is shown: the browser keeps the page silent until a first key press / tap. */
+  waitingForPress = false;
 
   constructor() {
     super('Title');
@@ -16,9 +19,8 @@ export class TitleScene extends Phaser.Scene {
 
   create(): void {
     this.starting = false;
-    Music.stop();
+    Music.playTitle(this);
     const { width: W, height: H } = this.scale;
-    const isTouch = this.sys.game.device.input.touch;
 
     // --- backdrop, scaled to cover the screen (any ratio), with a slow zoom
     const bg = this.add.image(W / 2, H / 2, 'title_bg');
@@ -60,12 +62,45 @@ export class TitleScene extends Phaser.Scene {
       },
     });
 
-    // --- play button
+    // without this first press, the music could only start on the JOUER click that leaves the screen
+    this.waitingForPress = !Sfx.muted && Music.isLocked(this);
+    if (this.waitingForPress) this.waitForPress();
+    else this.buildMenu(1100);
+
+    // layout depends on the screen ratio: rebuild on rotation / resize
+    const onResize = () => this.scene.restart();
+    this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, onResize));
+  }
+
+  /** "Appuie pour commencer": the first press starts the music and shows the menu. */
+  private waitForPress(): void {
+    const { width: W, height: H } = this.scale;
+    const label = this.sys.game.device.input.touch ? 'Touche l’écran pour commencer' : 'Clique ou appuie sur une touche';
+    const text = this.add
+      .text(W / 2, H * 0.74, label, { fontFamily: FONT, fontSize: '34px', fontStyle: 'bold', color: '#fff3c4', stroke: '#2b2340', strokeThickness: 7 })
+      .setOrigin(0.5);
+    this.tweens.add({ targets: text, alpha: 0.6, duration: 750, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const go = () => {
+      if (!this.waitingForPress) return;
+      this.waitingForPress = false;
+      text.destroy();
+      // a little later: the same key press must not also press JOUER
+      this.time.delayedCall(60, () => this.buildMenu(0));
+    };
+    this.input.once('pointerup', go);
+    this.input.keyboard?.once('keydown', go);
+  }
+
+  /** JOUER, the level buttons and their shortcuts, fading in after `delay` ms. */
+  private buildMenu(delay: number): void {
+    const { width: W, height: H } = this.scale;
+    const isTouch = this.sys.game.device.input.touch;
     const unit = Math.max(4, Math.round(H / 120));
     const btn = new PixelButton(this, W / 2, H * 0.74, { label: 'JOUER', icon: true, unit, onClick: () => this.startGame() });
     btn.setAlpha(0);
-    this.tweens.add({ targets: btn, alpha: 1, duration: 500, delay: 1100 });
-    this.tweens.add({ targets: btn, y: btn.y - 6, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: 1600 });
+    this.tweens.add({ targets: btn, alpha: 1, duration: 500, delay });
+    this.tweens.add({ targets: btn, y: btn.y - 6, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: delay + 500 });
 
     const hint = this.add
       .text(W / 2, H - 22, isTouch ? 'Touche JOUER pour commencer' : 'Clique sur JOUER — ou appuie sur Entrée / Espace', {
@@ -78,21 +113,16 @@ export class TitleScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setAlpha(0);
-    this.tweens.add({ targets: hint, alpha: 0.9, duration: 500, delay: 1400 });
+    this.tweens.add({ targets: hint, alpha: 0.9, duration: 500, delay: delay + 300 });
 
-    this.buildLevelSelect(W / 2, H * 0.74 + btn.displayHeight / 2 + 34);
+    this.buildLevelSelect(W / 2, H * 0.74 + btn.displayHeight / 2 + 34, delay + 200);
 
     this.input.keyboard?.on('keydown-ENTER', () => btn.press());
     this.input.keyboard?.on('keydown-SPACE', () => btn.press());
-
-    // layout depends on the screen ratio: rebuild on rotation / resize
-    const onResize = () => this.scene.restart();
-    this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, onResize));
   }
 
   /** Small level buttons under JOUER (locked levels are greyed out). */
-  private buildLevelSelect(cx: number, y: number): void {
+  private buildLevelSelect(cx: number, y: number, delay: number): void {
     const n = LEVEL_ORDER.length;
     if (n < 2) return;
     const bw = 150;
@@ -108,7 +138,7 @@ export class TitleScene extends Phaser.Scene {
       const t = this.add.text(0, 1, label, { fontFamily: FONT, fontSize: '20px', fontStyle: 'bold', color: open ? '#2b2340' : '#a9a3bd' }).setOrigin(0.5);
       const c = this.add.container(x, y, [g, t]).setSize(bw, 36).setAlpha(0);
       c.setData('level', id);
-      this.tweens.add({ targets: c, alpha: 1, duration: 500, delay: 1300 });
+      this.tweens.add({ targets: c, alpha: 1, duration: 500, delay });
       c.setInteractive({ useHandCursor: open });
       c.on('pointerdown', () => {
         if (open) this.startGame(id);

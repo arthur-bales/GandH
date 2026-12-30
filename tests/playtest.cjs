@@ -5,6 +5,7 @@
  *   node tests/playtest.cjs [url]
  */
 const { chromium } = require('playwright');
+const { openTitleMenu, steadyLoop } = require('./lib-title.cjs');
 const URL = process.argv[2] || 'http://localhost:5173/';
 
 const results = [];
@@ -22,7 +23,7 @@ function check(name, ok, info = '') {
   await page.goto(URL);
   // --- title screen → press Enter → game
   await page.waitForFunction(() => window.__game && window.__game.scene.isActive('Title'), null, { timeout: 15000 });
-  await page.waitForTimeout(1800); // logo drop + button fade-in
+  await openTitleMenu(page);
   check('title screen shown first', await page.evaluate(() => window.__game.scene.isActive('Title') && !window.__game.scene.isActive('Game')));
   if (process.env.TITLE_SHOT) await page.screenshot({ path: process.env.TITLE_SHOT });
   await page.keyboard.press('Enter');
@@ -31,6 +32,7 @@ function check(name, ok, info = '') {
   // the title starts level 1 (forest, see tests/forest.cjs); this suite runs on the test level
   await page.goto(URL + (URL.includes('?') ? '&' : '?') + 'level=test');
   await page.waitForFunction(() => window.__game && window.__game.scene.getScene('Game')?.chars, null, { timeout: 15000 });
+  await steadyLoop(page);
   await page.waitForTimeout(800);
 
   const G = (fn, arg) => page.evaluate(fn, arg);

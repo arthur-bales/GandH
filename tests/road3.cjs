@@ -4,6 +4,7 @@
  *   node tests/road3.cjs [url]          SHOTS=<dir> also saves screenshots
  */
 const { chromium, devices } = require('playwright');
+const { openTitleMenu } = require('./lib-title.cjs');
 const BASE = process.argv[2] || 'http://localhost:5173/';
 const SHOTS = process.env.SHOTS;
 
@@ -281,7 +282,7 @@ function check(name, ok, info = '') {
   // ------------------------------------------------------------------ title screen: level buttons
   await page.goto(BASE);
   await page.waitForFunction(() => window.__game?.scene.isActive('Title'), null, { timeout: 20000 });
-  await wait(2500);
+  await openTitleMenu(page);
   const lv = await E(() => window.__game.scene.getScene('Title').children.list.filter((o) => o.getData && o.getData('level')).map((o) => o.getData('level')));
   check('title screen lists Niveau 3 and Niveau 4', lv.includes('road3') && lv.includes('level4'), lv.join(','));
 
