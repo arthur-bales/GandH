@@ -162,6 +162,9 @@ export class ChihuahuaBoss {
     this.alert?.destroy();
     this.alert = undefined;
     if (!on) return;
+    // the warning must stay readable: it replaces what she was saying
+    this.bubbleBox?.destroy();
+    this.bubbleBox = undefined;
     this.alert = this.scene.add
       .text(0, 0, '!', { fontFamily: FONT, fontSize: '34px', fontStyle: 'bold', color, stroke: '#2b2340', strokeThickness: 6 })
       .setOrigin(0.5, 1)
