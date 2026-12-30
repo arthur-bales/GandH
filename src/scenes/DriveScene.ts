@@ -211,7 +211,7 @@ export class DriveScene extends Phaser.Scene {
   private landed(tilt: number): void {
     if (this.phase !== 'drive') return;
     if (tilt > DRIVING.trial.crashAngle) {
-      this.crash(this.van.angle < 0 ? 'Trop cabré ! Lâche le gaz en l’air !' : 'Trop piqué du nez ! Un coup de gaz en l’air !');
+      this.crash(this.van.angle < 0 ? 'Trop cabré ! Lâche le gaz en l’air !' : 'Trop piqué du nez ! Lâche le frein en l’air !');
     } else if (tilt <= DRIVING.trial.perfectAngle) {
       this.van.boost();
       this.shout('PARFAIT !', '#95d5b2');

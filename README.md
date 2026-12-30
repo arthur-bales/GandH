@@ -176,10 +176,10 @@ Un méchant n'est renversé (effet cartoon, sans sang) qu'au-dessus d'une vitess
 En dessous de cette vitesse, le van rebondit (« Trop lent ! »).
 Les dos-d'âne font sauter le van, et des biscuits sont placés sur la trajectoire.
 
-**Équilibre façon moto trial** : en l'air, GAZ lève le nez du van et FREIN le baisse, et le nez retombe tout seul.
+**Équilibre façon moto trial** : en l'air, GAZ lève le nez du van et FREIN le baisse, et le van se remet à plat tout seul quand on lâche les pédales.
 Il faut se poser parallèle à la route : un cadran au-dessus du van montre l'inclinaison (vert = parfait, avec un petit élan en bonus,
-jaune = correct, rouge = accident). Des troncs et des éboulements (`obstacles`) ne se franchissent qu'en sautant à fond depuis la bosse qui les précède.
-Un accident coûte 2 biscuits et ramène au dernier drapeau franchi (`checkpoints`). Réglages : `DRIVING.trial`.
+jaune = correct, rouge = accident). Des troncs et des éboulements (`obstacles`) ne se franchissent qu'en sautant avec de l'élan (environ 95 km/h) depuis la bosse qui les précède.
+Un accident coûte 1 biscuit et ramène au dernier drapeau franchi (`checkpoints`). Réglages : `DRIVING.trial`.
 
 Dans une zone radar limitée à 60 km/h, un flash coûte des biscuits.
 

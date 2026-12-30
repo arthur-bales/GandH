@@ -33,22 +33,23 @@ export const DRIVING = {
   /** Balance in the air, as in a trials bike game (angles in rad, negative = nose up). */
   trial: {
     /** Rotation given by the throttle (nose up) and the brake (nose down), rad/s². */
-    throttleTorque: 3,
-    brakeTorque: 3.6,
-    /** The heavy nose drops by itself, rad/s². */
-    noseDrop: 2,
+    throttleTorque: 1.8,
+    brakeTorque: 2.2,
+    /** No pedal: the van levels itself, like a damped spring (pull per rad, damping per rad/s). */
+    levelPull: 8,
+    levelDamping: 4,
     /** Taking off with the throttle down makes the van rear up (rad/s). */
     takeOffSpin: 0.2,
     maxSpin: 3.2,
     /** Difference with the road's angle on landing: beyond = accident / within = perfect. */
-    crashAngle: 0.5,
-    perfectAngle: 0.16,
+    crashAngle: 0.8,
+    perfectAngle: 0.18,
     /** Shorter hops never count (s). */
     minAirTime: 0.4,
     /** Speed won by a perfect landing (px/s). */
     boost: 90,
     /** Biscuits lost in an accident, and time before starting again (ms). */
-    crashFine: 2,
+    crashFine: 1,
     respawnDelay: 1300,
   },
   /** Below this speed the protesters stand firm and the van bounces back. */

@@ -12,7 +12,7 @@ import type { DrivingEnemyDef, DrivingLevelDefinition, DrivingPropDef } from './
  *  6  23600–25800   arrival: the van stops in front of the house
  *
  * Jumps: the pedals tilt the van in the air (DRIVING.trial) and an obstacle can only be
- * cleared near top speed. Each one has a checkpoint ≥ 1000 px before its bump: enough
+ * cleared with a good run-up. Each one has a checkpoint ≥ 1000 px before its bump: enough
  * run-up from a standstill.
  */
 
@@ -75,9 +75,9 @@ export const road3: DrivingLevelDefinition = {
   lines: [760, 24350],
   bumps: BUMPS,
   obstacles: [
-    { x: BUMPS[1] + 860, kind: 'log' },
+    { x: BUMPS[1] + 850, kind: 'log' },
     { x: BUMPS[2] + 850, kind: 'rocks' },
-    { x: BUMPS[4] + 860, kind: 'log' },
+    { x: BUMPS[4] + 850, kind: 'log' },
     { x: LAST + 850, kind: 'rocks' },
   ],
   checkpoints: [4300, 9800, 12350, 14450, 17900, 20200],
@@ -119,11 +119,11 @@ export const road3: DrivingLevelDefinition = {
   props: [...landmarks, ...verge()],
   hints: [
     { x: 2050, text: 'Écrase les manifestants LFI !' },
-    { x: 5000, text: 'En l’air : GAZ lève le nez, FREIN le baisse !' },
+    { x: 5000, text: 'En l’air, lâche les pédales : le van se remet à plat !' },
     { x: 8050, text: 'Radar : 60 km/h maximum !' },
     { x: 9950, text: 'Tronc sur la route : fonce et saute !' },
     { x: 12300, text: 'Éboulement ! Garde le van bien à plat !' },
-    { x: 14450, text: 'Double bosse : atterris le nez en l’air !' },
+    { x: 14450, text: 'Double bosse : garde ton élan !' },
     { x: 17950, text: 'Dernière ligne droite !' },
   ],
   house: { x: 25150, stopX: 24860 },
