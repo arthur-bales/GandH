@@ -227,7 +227,7 @@ export class DriveScene extends Phaser.Scene {
     Sfx.play(this, 'thud');
     this.shout('CRAC !', '#ff6b6b');
     const lost = this.collectibles.lose(DRIVING.trial.crashFine);
-    bus.emit(EV.toast, lost > 0 ? `${advice} −${lost} biscuit${lost > 1 ? 's' : ''}` : advice);
+    bus.emit(EV.toast, lost > 0 ? `${advice}\n−${lost} ${lost > 1 ? 'petits gâteaux' : 'petit gâteau'}` : advice);
     this.time.delayedCall(DRIVING.trial.respawnDelay, () => {
       this.van.respawn(this.checkpoints.respawnX);
       this.phase = 'drive';
@@ -300,7 +300,7 @@ export class DriveScene extends Phaser.Scene {
       this.cameras.main.flash(260, 255, 255, 255);
       Sfx.play(this, 'flash');
       const lost = this.collectibles.lose(z.fine);
-      bus.emit(EV.toast, lost > 0 ? `Flashé ! Amende : −${lost} biscuit${lost > 1 ? 's' : ''}` : 'Flashé ! (pas de biscuit à payer…)');
+      bus.emit(EV.toast, lost > 0 ? `Flashé ! Amende : −${lost} ${lost > 1 ? 'petits gâteaux' : 'petit gâteau'}` : 'Flashé ! (pas de petit gâteau à payer…)');
     });
     if (limit !== this.currentLimit) {
       this.currentLimit = limit;

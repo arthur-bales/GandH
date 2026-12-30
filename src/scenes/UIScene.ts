@@ -70,7 +70,7 @@ export class UIScene extends Phaser.Scene {
       .setOrigin(0, 1)
       .setVisible(!this.isTouch);
 
-    // notifications ("Biscuit caché trouvé !", "Rien à renifler ici…"): big pixel text in a framed box
+    // notifications ("Petit gâteau caché trouvé !", "Rien à renifler ici…"): big pixel text in a framed box
     this.toastText = this.add
       .text(0, 0, '', { fontFamily: FONT, fontSize: '34px', fontStyle: 'bold', color: '#ffe066', stroke: '#2b2340', strokeThickness: 6, align: 'center' })
       .setOrigin(0.5);
@@ -327,7 +327,7 @@ export class UIScene extends Phaser.Scene {
         this.overlay = illustratedEndScreen(
           this,
           image,
-          [`Biscuits : ${r.collected} / ${r.total}`, `Temps : ${m}:${s}`],
+          [`Petits gâteaux : ${r.collected} / ${r.total}`, `Temps : ${m}:${s}`],
           [
             { label: 'Niveau suivant  ▶', primary: true, action: () => (def.next ? this.startLevel(def.next) : this.toast('Le prochain niveau arrive bientôt !')) },
             { label: 'Rejouer', action: () => this.restart() },
@@ -337,7 +337,7 @@ export class UIScene extends Phaser.Scene {
         );
         return;
       }
-      this.overlay = this.panel(r.title ?? 'Niveau terminé !', [...(r.lines ?? []), `Biscuits : ${r.collected} / ${r.total}`, `Temps : ${m}:${s}`], [
+      this.overlay = this.panel(r.title ?? 'Niveau terminé !', [...(r.lines ?? []), `Petits gâteaux : ${r.collected} / ${r.total}`, `Temps : ${m}:${s}`], [
         { label: 'Niveau suivant  ▶', action: () => (def.next ? this.startLevel(def.next) : this.toast('Le prochain niveau arrive bientôt !')) },
         { label: 'Rejouer', action: () => this.restart() },
         { label: 'Menu principal', action: () => this.toTitle() },

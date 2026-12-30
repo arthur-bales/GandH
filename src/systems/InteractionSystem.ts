@@ -71,7 +71,7 @@ export class InteractionSystem {
     if (this.current) {
       prompt = this.current.canInteract(c) ? `${key} : ${this.current.promptText(c)}` : this.current.promptText(c);
     } else if (!busy && c.has('sniff') && this.collectibles.hiddenNear(c.x, c.y, SNIFF_RADIUS).length > 0) {
-      prompt = `${this.touchMode ? '👃' : 'R'} : Renifler — ça sent le biscuit !`;
+      prompt = `${this.touchMode ? '👃' : 'R'} : Renifler — ça sent le petit gâteau !`;
     }
     this.showPrompt(prompt, this.current ? this.current.promptPosition : new Phaser.Math.Vector2(c.x, c.y - c.def.visualHeight - 45));
 
@@ -147,7 +147,7 @@ export class InteractionSystem {
     this.scene.time.delayedCall(450, () => {
       const found = this.collectibles.hiddenNear(c.x, c.y, SNIFF_RADIUS);
       found.forEach((b) => b.reveal());
-      bus.emit(EV.toast, found.length ? (found.length > 1 ? `${found.length} biscuits cachés trouvés !` : 'Biscuit caché trouvé !') : 'Rien à renifler ici…');
+      bus.emit(EV.toast, found.length ? (found.length > 1 ? `${found.length} petits gâteaux cachés trouvés !` : 'Petit gâteau caché trouvé !') : 'Rien à renifler ici…');
     });
   }
 }

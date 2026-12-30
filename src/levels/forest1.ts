@@ -35,7 +35,7 @@ export const forest1: LevelDefinition = {
   spawns: { human: { x: 7420, y: G }, dog: { x: 200, y: G } },
   npcs: [{ character: 'human', x: 7440, y: G, facing: -1 }],
   story: {
-    intro: ['Harley s’est perdu dans la forêt…', 'Suis la piste des biscuits pour retrouver Georges !'],
+    intro: ['Harley s’est perdu dans la forêt…', 'Suis la piste des petits gâteaux pour retrouver Georges !'],
     outroTitle: 'Retrouvailles !',
     outro: ['Harley a retrouvé son papa !'],
     outroImage: 'end_forest',

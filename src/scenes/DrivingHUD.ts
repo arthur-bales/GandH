@@ -389,7 +389,7 @@ export class DrivingHUD extends Phaser.Scene {
     const m = Math.floor(r.time / 60);
     const s = Math.floor(r.time % 60).toString().padStart(2, '0');
     const stats = [
-      `Biscuits : ${r.collected} / ${r.total}`,
+      `Petits gâteaux : ${r.collected} / ${r.total}`,
       `Méchants écartés : ${r.knocked} / ${r.enemies}`,
       `Temps : ${m}:${s}${r.flashed ? `  ·  Flashé : ${r.flashed}` : ''}`,
       ...(r.crashes ? [`Accidents : ${r.crashes}`] : []),

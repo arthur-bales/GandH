@@ -75,7 +75,7 @@ export const forest2: LevelDefinition = {
     { type: 'biscuit', x: 830, y: G - 130 },
     { type: 'biscuit', x: 1085, y: G - 220 },
     { type: 'biscuit', x: 1260, y: G - 60, hidden: true },
-    { type: 'hint', x: 1260, y: G - 105, for: 'dog', text: 'Ça sent le biscuit…\n{sniff} : renifler', range: 190, done: { passed: { who: 'dog', x: 1600 } } },
+    { type: 'hint', x: 1260, y: G - 105, for: 'dog', text: 'Ça sent le petit gâteau…\n{sniff} : renifler', range: 190, done: { passed: { who: 'dog', x: 1600 } } },
     { type: 'biscuit', x: 1430, y: G - 50 },
 
     // 2 — first cooperation: the burrow and the rune stone

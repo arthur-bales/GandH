@@ -1,5 +1,5 @@
 /**
- * Play-test of level 4 (boss fight Harley vs Poopy the chihuahua). Drives the real game in Chromium.
+ * Play-test of level 4 (boss fight Harley vs Poupy the chihuahua). Drives the real game in Chromium.
  *   npm run dev   (in another terminal)
  *   node tests/level4.cjs [url]          SHOTS=<dir> also saves screenshots
  *
@@ -197,7 +197,7 @@ function installHelpers() {
   s = await st();
   let texts = await hudTexts();
   check('he jumps down from the couch, fight starts', s.phase === 'fight' && s.lift === 0);
-  check('name « POOPY » and full health bar (6)', await E(() => { const u = window.__game.scene.getScene('BossUI'); return u.bar.visible && u.bar.hp === 6; }) && texts.includes('POOPY'));
+  check('name « POUPY » and full health bar (6)', await E(() => { const u = window.__game.scene.getScene('BossUI'); return u.bar.visible && u.bar.hp === 6; }) && texts.includes('POUPY'));
   check('« COMBAT ! » announced', texts.some((t) => t.includes('COMBAT')), texts.filter((t) => t.length > 3).join(' | '));
   check('Harley sees his 3 hearts', s.hp === 3 && await E(() => window.__game.scene.getScene('BossUI').hearts.commandBuffer.length > 0));
   await gwait(900);

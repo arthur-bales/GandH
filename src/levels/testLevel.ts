@@ -57,7 +57,7 @@ export const testLevel: LevelDefinition = {
     { type: 'crate', x: 1880, y: G - 80, size: 80 },
     { type: 'biscuit', x: 2080, y: G - 120, hidden: true },
     { type: 'biscuit', x: 2200, y: G - 60, hidden: true },
-    { type: 'sign', x: 2000, y: G, text: 'Harley : R pour renifler\nles biscuits cachés' },
+    { type: 'sign', x: 2000, y: G, text: 'Harley : R pour renifler\nles petits gâteaux cachés' },
     // C
     { type: 'biscuit', x: 2380, y: G - 260 },
     { type: 'lever', x: 2560, y: G - 200, targets: ['gate1'] },
