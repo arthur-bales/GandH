@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { HIGHLIGHT, highlight, unhighlight } from '../utils/highlight';
+import { Sfx } from '../audio/Sfx';
+import type { Fx } from '../utils/Fx';
 import { DEPTH } from '../config/gameConfig';
 import type { Activatable } from './types';
 
@@ -22,6 +24,8 @@ export class Gate implements Activatable {
   readonly rect: Phaser.Geom.Rectangle;
   /** Is something standing in the doorway? (closing then waits) */
   isOccupied: (r: Phaser.Geom.Rectangle) => boolean = () => false;
+  /** Dust shaken off by the moving stone, given by the scene. */
+  fx?: Fx;
   private closeRetry?: Phaser.Time.TimerEvent;
 
   constructor(private scene: Phaser.Scene, id: string, x: number, y: number, w: number, h: number, skin?: string, tile = false) {
@@ -77,6 +81,8 @@ export class Gate implements Activatable {
     }
     this.open = want;
     this.scene.tweens.killTweensOf(this.sprite);
+    if (this.scene.cameras.main.worldView.contains(this.rect.centerX, this.rect.centerY)) this.fx?.dust(this.rect.centerX, this.rect.bottom, 8);
+    Sfx.play(this.scene, 'gate', { pitch: want ? 1 : 1.25, volume: this.rect.height > 100 ? 1 : 0.6 });
     if (want) {
       this.everOpened = true;
       this.body.enable = false;

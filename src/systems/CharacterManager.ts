@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH } from '../config/gameConfig';
 import { CameraController } from './CameraController';
+import { Sfx } from '../audio/Sfx';
 import { bus, EV } from '../core/events';
 import type { Character } from '../characters/Character';
 import type { CharacterId } from '../config/characters';
@@ -53,9 +54,13 @@ export class CharacterManager {
     // discreet switch effect: expanding ring + quick bounce of the selected character
     const ring = this.scene.add.image(a.x, a.y - a.def.body.height / 2, 'ring').setTint(a.def.uiColor).setScale(0.15).setDepth(DEPTH.effects);
     this.scene.tweens.add({ targets: ring, scale: 0.9, alpha: 0, duration: 380, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
-    const sx = a.scaleX;
-    const sy = a.scaleY;
-    this.scene.tweens.add({ targets: a, scaleX: sx * 1.08, scaleY: sy * 0.92, duration: 90, yoyo: true, onComplete: () => a.setScale(sx, sy) });
+    a.squash.kick(-0.12);
+    Sfx.play(this.scene, 'switch', { pitch: a.id === 'human' ? 0.8 : 1.1 });
+  }
+
+  /** End of the level: nobody is controlled any more. */
+  hideArrow(): void {
+    this.arrow.setVisible(false);
   }
 
   /** Arrow above the active character + camera. */

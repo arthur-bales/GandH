@@ -56,6 +56,8 @@ export function generateCommonTextures(scene: Phaser.Scene): void {
     g.fillStyle(0xfff3b0, 0.8).fillTriangle(8, 0, 10, 8, 6, 8).fillTriangle(8, 16, 10, 8, 6, 8);
     g.fillTriangle(0, 8, 8, 6, 8, 10).fillTriangle(16, 8, 8, 6, 8, 10);
   });
+  // square pixel of the dust / leaves particles
+  make(scene, 'px', 4, 4, (g) => g.fillStyle(0xffffff, 1).fillRect(0, 0, 4, 4));
   make(scene, 'dot', 8, 8, (g) => g.fillStyle(0xffffff, 1).fillCircle(4, 4, 4));
   make(scene, 'ring', 128, 128, (g) => g.lineStyle(6, 0xffffff, 1).strokeCircle(64, 64, 60));
   make(scene, 'arrow', 24, 18, (g) => {

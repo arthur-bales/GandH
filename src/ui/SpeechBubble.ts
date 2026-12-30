@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { FONT } from '../config/gameConfig';
-import { lig } from './EndScreen';
+import { lig } from './lig';
 
 /**
  * Comic speech bubble (white, dark outline, tail pointing down), centred on

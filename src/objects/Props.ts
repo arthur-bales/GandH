@@ -2,6 +2,9 @@ import Phaser from 'phaser';
 import { HIGHLIGHT, highlight, unhighlight } from '../utils/highlight';
 import { DEPTH, FONT } from '../config/gameConfig';
 import { bus, EV } from '../core/events';
+import { Sfx } from '../audio/Sfx';
+import { lig } from '../ui/lig';
+import type { Fx } from '../utils/Fx';
 
 /** Damaging zone (thorns, wolf traps…). */
 export class Hazard {
@@ -35,6 +38,7 @@ export class Hazard {
   snap(): void {
     if (!this.closedKey || this.snapping) return;
     this.snapping = true;
+    Sfx.play(this.scene, 'snap');
     for (const t of this.traps) {
       unhighlight(t.img);
       t.img.setTexture(this.closedKey);
@@ -57,6 +61,8 @@ export class Checkpoint {
   private flag: Phaser.GameObjects.Image;
   private glow?: Phaser.GameObjects.Image;
   reached = false;
+  /** Given by the scene. */
+  fx?: Fx;
   constructor(private scene: Phaser.Scene, readonly x: number, readonly y: number, private skin?: string) {
     if (skin) {
       // lantern: dim until reached, then lit with a soft halo
@@ -72,7 +78,10 @@ export class Checkpoint {
   activate(): void {
     if (this.reached) return;
     this.reached = true;
+    Sfx.play(this.scene, 'checkpoint');
+    this.fx?.sparkle(this.x, this.y - this.flag.displayHeight * 0.55, 12);
     if (this.skin) {
+      this.scene.tweens.add({ targets: this.flag, scaleY: { from: 0.86, to: 1 }, scaleX: { from: 1.1, to: 1 }, duration: 420, ease: 'Back.easeOut' });
       this.flag.clearTint();
       this.glow?.setAlpha(0.8);
       if (this.glow) this.scene.tweens.add({ targets: this.glow, alpha: 0.5, scale: 1.35, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -108,7 +117,7 @@ export class Sign {
     const board = scene.add.image(x, y + 4, skin ?? 'sign').setOrigin(0.5, 1).setDepth(DEPTH.objects - 1);
     if (skin) board.setScale(0.8);
     highlight(scene, board, HIGHLIGHT.info, 2, false);
-    const t = scene.add.text(0, 0, text, { fontFamily: FONT, fontSize: '24px', color: '#2b2340', align: 'center', lineSpacing: 6 }).setOrigin(0.5);
+    const t = scene.add.text(0, 0, lig(text), { fontFamily: FONT, fontSize: '24px', color: '#2b2340', align: 'center', lineSpacing: 6 }).setOrigin(0.5);
     const bg = scene.add.graphics();
     const w = t.width + 40;
     const h = t.height + 28;
@@ -184,6 +193,7 @@ export class PressurePlate {
     this.scene.tweens.add({ targets: this.slab, y: this.y + 4 + (heavy ? 7 : 0), duration: 120, ease: 'Quad.easeOut' });
     this.scene.tweens.add({ targets: this.rune, alpha: heavy ? 0.9 : 0, duration: 200 });
     if (heavy) this.scene.cameras.main.shake(90, 0.002);
+    Sfx.play(this.scene, 'thud', { pitch: heavy ? 0.7 : 0.9, volume: heavy ? 0.9 : 0.5 });
     this.targets.forEach((t) => t.setHeld(heavy));
   }
 }
@@ -192,12 +202,13 @@ export class PressurePlate {
 export class Hint {
   private bubble: Phaser.GameObjects.Container;
   private shown = false;
+  private fade?: Phaser.Tweens.Tween;
   done = false;
   /** False while its `after` condition is not met yet. */
   armed = true;
 
   constructor(private scene: Phaser.Scene, readonly x: number, readonly y: number, text: string, readonly forId?: string, readonly range = 260) {
-    const t = scene.add.text(0, 0, text, { fontFamily: FONT, fontSize: '22px', color: '#2b2340', align: 'center', lineSpacing: 4 }).setOrigin(0.5);
+    const t = scene.add.text(0, 0, lig(text), { fontFamily: FONT, fontSize: '22px', color: '#2b2340', align: 'center', lineSpacing: 4 }).setOrigin(0.5);
     const w = t.width + 32;
     const h = t.height + 20;
     const bg = scene.add.graphics();
@@ -218,6 +229,7 @@ export class Hint {
     const near = enabled && this.armed && !this.done && (!this.forId || this.forId === activeId) && Math.abs(ax - this.x) < this.range && Math.abs(ay - this.y) < 420;
     if (near === this.shown) return;
     this.shown = near;
-    this.scene.tweens.add({ targets: this.bubble, alpha: near ? 1 : 0, scale: near ? 1 : 0.9, duration: near ? 220 : 300, ease: near ? 'Back.easeOut' : 'Quad.easeIn' });
+    this.fade?.stop(); // turning back at the edge: the slower fade-out would win and hide a shown bubble
+    this.fade = this.scene.tweens.add({ targets: this.bubble, alpha: near ? 1 : 0, scale: near ? 1 : 0.9, duration: near ? 220 : 300, ease: near ? 'Back.easeOut' : 'Quad.easeIn' });
   }
 }

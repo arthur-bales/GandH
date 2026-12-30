@@ -17,6 +17,9 @@ import { BossFightController } from '../boss/BossFightController';
 import { speechBubble } from '../ui/SpeechBubble';
 import type { EndScreenLayout } from '../ui/EndScreen';
 import { FONT } from '../config/gameConfig';
+import { BodySmoother } from '../utils/BodySmoother';
+import { Fx } from '../utils/Fx';
+import { isFrozen } from '../utils/hitStop';
 
 const MAX_DT = 1 / 30;
 
@@ -100,6 +103,8 @@ export class BossScene extends Phaser.Scene {
     this.harley.setActiveCharacter(true);
     this.harley.setDepth(BOSS_DEPTH.harley);
     this.harley.facing = 1;
+    this.harley.fx = new Fx(this, BOSS_DEPTH.effects - 1, [0xe4ddd6, 0xc9beb6, 0xa99fa3]); // dust of the carpet
+    new BodySmoother(this).add(this.harley, this.harley.squash);
 
     // the chihuahua waits on the couch
     const seat = A.couchSeat;
@@ -112,6 +117,8 @@ export class BossScene extends Phaser.Scene {
     this.ai.onWallSlam = () => {
       Sfx.play(this, 'bonk');
       this.cameras.main.shake(160, 0.008);
+      this.boss.squash.kick(0.2);
+      this.boss.dust(6, -this.boss.facing);
       this.fight.popWord('BONK !', this.boss.x + this.boss.facing * 30, this.boss.top - 20, '#ffd166', true);
     };
 
@@ -171,6 +178,7 @@ export class BossScene extends Phaser.Scene {
           this.boss.lift = 0;
           this.boss.play('recover', true);
           this.boss.dust(6);
+          this.boss.squash.kick(-0.25);
           Sfx.play(this, 'thud');
           this.cameras.main.shake(180, 0.007);
         },
@@ -239,8 +247,9 @@ export class BossScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ frame
   update(_time: number, delta: number): void {
-    this.simTime += delta / 1000;
-    const dt = Math.min(delta / 1000, MAX_DT);
+    const frozen = isFrozen(this); // hit stop: nothing moves, the keys are still read
+    if (!frozen) this.simTime += delta / 1000;
+    const dt = frozen ? 0 : Math.min(delta / 1000, MAX_DT);
     const input = this.input2.read();
 
     if (this.phase === 'intro' && this.introSkippable && (input.jumpPressed || input.barkPressed)) this.skipIntro();

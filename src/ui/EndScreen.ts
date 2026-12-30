@@ -1,14 +1,7 @@
 import Phaser from 'phaser';
 import { FONT } from '../config/gameConfig';
-
-/** Pixelify Sans draws the fi / fl ligatures as odd glyphs (« Enfin », « Trafic »): a zero-width non-joiner keeps the letters apart. */
-export const lig = (t: string): string => t.replace(/f(?=[ilf])/g, 'f\u200C');
-
-export interface EndScreenButton {
-  label: string;
-  action: () => void;
-  primary?: boolean;
-}
+import { lig } from './lig';
+import { menuButtons, type MenuItem } from './MenuButton';
 
 /** Where the stats and buttons go on the picture (fractions of the picture). */
 export interface EndScreenLayout {
@@ -31,7 +24,7 @@ export function illustratedEndScreen(
   scene: Phaser.Scene,
   image: string,
   stats: string[],
-  buttons: EndScreenButton[],
+  buttons: MenuItem[],
   layout: EndScreenLayout = DEFAULT_END_LAYOUT,
 ): Phaser.GameObjects.Container {
   const { width: W, height: H } = scene.scale;
@@ -67,19 +60,7 @@ export function illustratedEndScreen(
   // never on top of the stats box
   let by = Math.max(layout.buttonsY !== undefined ? top + picH * layout.buttonsY : 0, sy + sh / 2 + 24 + bh / 2);
   by = Math.min(by, H - 16 - bh / 2 - gap * (buttons.length - 1));
-  for (const b of buttons) {
-    const g = scene.add.graphics();
-    g.fillStyle(0x1a1428, 1).fillRect(-bw / 2 - 4, -bh / 2 - 4, bw + 8, bh + 8);
-    g.fillStyle(b.primary ? 0xffd166 : 0xfff3c4, 1).fillRect(-bw / 2, -bh / 2, bw, bh);
-    g.fillStyle(0xffffff, 0.45).fillRect(-bw / 2, -bh / 2, bw, 8);
-    const t = scene.add.text(0, 0, lig(b.label), { fontFamily: FONT, fontSize: '26px', fontStyle: 'bold', color: '#2b2340' }).setOrigin(0.5);
-    const btn = scene.add.container(cx, by, [g, t]).setSize(bw, bh).setInteractive({ useHandCursor: true });
-    btn.on('pointerdown', b.action);
-    btn.on('pointerover', () => btn.setScale(1.04));
-    btn.on('pointerout', () => btn.setScale(1));
-    c.add(btn);
-    by += gap;
-  }
+  menuButtons(scene, c, buttons, cx, by, gap, { width: bw, height: bh, fontSize: 26, face: 0xfff3c4 });
 
   scene.tweens.add({ targets: c, alpha: 1, duration: 600, ease: 'Cubic.easeOut' });
   return c;
@@ -100,18 +81,7 @@ export function storyPage(scene: Phaser.Scene, image: string, label: string, onC
   const pic = scene.add.image(W / 2, (H - 70) / 2, image).setScale(sc);
   const block = scene.add.rectangle(0, 0, W, H, 0x000000, 0).setOrigin(0).setInteractive();
   c.add([fill, pic, block]);
-  const bw = 300;
-  const bh = 52;
-  const g = scene.add.graphics();
-  g.fillStyle(0x1a1428, 1).fillRect(-bw / 2 - 4, -bh / 2 - 4, bw + 8, bh + 8);
-  g.fillStyle(0xffd166, 1).fillRect(-bw / 2, -bh / 2, bw, bh);
-  g.fillStyle(0xffffff, 0.45).fillRect(-bw / 2, -bh / 2, bw, 8);
-  const t = scene.add.text(0, 0, lig(label), { fontFamily: FONT, fontSize: '24px', fontStyle: 'bold', color: '#2b2340' }).setOrigin(0.5);
-  const btn = scene.add.container(W / 2, H - 38, [g, t]).setSize(bw, bh).setInteractive({ useHandCursor: true });
-  btn.on('pointerdown', onContinue);
-  btn.on('pointerover', () => btn.setScale(1.04));
-  btn.on('pointerout', () => btn.setScale(1));
-  c.add(btn);
+  menuButtons(scene, c, [{ label, action: onContinue, primary: true }], W / 2, H - 38, 0, { width: 300, height: 52, fontSize: 24 });
   scene.tweens.add({ targets: c, alpha: 1, duration: 500, ease: 'Cubic.easeOut' });
   return c;
 }

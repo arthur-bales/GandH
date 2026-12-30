@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { FONT } from '../config/gameConfig';
+import { safeSides } from './safeArea';
 import { VirtualPedals } from '../driving/DrivingInput';
 
 type PedalId = 'brake' | 'throttle' | 'horn';
@@ -27,9 +28,11 @@ export class PedalControls {
   enabled = true;
 
   constructor(private scene: Phaser.Scene, private isTouch: boolean) {
-    const { width: W, height: H } = scene.scale;
+    const H = scene.scale.height;
+    const safe = safeSides(scene);
+    const W = scene.scale.width - safe.right; // right edge of the area clear of the notch
     scene.input.addPointer(4);
-    this.add('brake', 120, H - 112, 80, 'FREIN', 0xffadad, '◀');
+    this.add('brake', safe.left + 120, H - 112, 80, 'FREIN', 0xffadad, '◀');
     this.add('throttle', W - 130, H - 120, 92, 'GAZ', 0xb7e4c7, '▶');
     this.add('horn', W - 300, H - 92, 54, 'KLAXON', 0xffd166, '♪');
     const onDown = (p: Phaser.Input.Pointer) => {

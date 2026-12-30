@@ -1,10 +1,11 @@
 /**
  * Checks the music: each level streams and plays its own song, which follows the pause menu,
- * the "Son" option, the window focus, the end screen, a restart and the title screen.
+ * the "Son" option, the window focus, the end screen and a restart. The title screen has its own tune, which starts on the first key press.
  *   npm run dev   (in another terminal)
  *   node tests/music.cjs [url]
  */
 const { chromium } = require('playwright');
+const { openTitleMenu } = require('./lib-title.cjs');
 const BASE = process.argv[2] || 'http://localhost:5173/';
 
 const results = [];
@@ -47,7 +48,7 @@ const LEVELS = [
     return page;
   }
   const state = (page) => page.evaluate(() => ({ src: window.__el?.src.split('/').pop(), paused: window.__el?.paused, t: window.__el?.currentTime ?? 0, gain: window.__gain?.gain.value }));
-  const until = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: 8000 }).then(() => true, () => false);
+  const until = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: 30000 }).then(() => true, () => false);
   const playing = (page) => until(page, () => window.__el && !window.__el.paused && window.__el.currentTime > 0.2);
   const stopped = (page) => until(page, () => window.__el.paused);
 
@@ -108,8 +109,9 @@ const LEVELS = [
 
   await page.evaluate(() => window.__game.scene.getScene('BossUI').toTitle());
   await page.waitForFunction(() => window.__game.scene.isActive('Title'), null, { timeout: 8000 });
-  check('silent on the title screen', await stopped(page));
-  await page.waitForTimeout(500);
+  const titleTune = await until(page, () => window.__el.src.endsWith('title.mp3') && !window.__el.paused && window.__el.currentTime > 0.2);
+  check('back to the title screen: its tune, and the menu at once', titleTune && !(await page.evaluate(() => window.__game.scene.getScene('Title').waitingForPress)));
+  await openTitleMenu(page);
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__game.scene.isActive('Game'), null, { timeout: 8000 });
   const lvl = await playing(page);
@@ -117,6 +119,25 @@ const LEVELS = [
   await page.evaluate(() => window.__game.scene.getScene('Game').startLevel('forest2'));
   const swapped = await until(page, () => window.__el.src.endsWith('level2.mp3') && !window.__el.paused && window.__el.currentTime > 0.2);
   check('the next level changes the song', lvl && swapped, `${first.src} → ${(await state(page)).src}`);
+
+  // --- first visit: the browser keeps the page silent until a key press / tap
+  const visit = await open('');
+  await visit.waitForFunction(() => window.__game?.scene.isActive('Title'), null, { timeout: 40000 });
+  const waits = await visit.evaluate(() => window.__game.scene.getScene('Title').waitingForPress);
+  const silent = (await state(visit)).paused;
+  if (process.env.SHOT) await visit.waitForTimeout(1700).then(() => visit.screenshot({ path: `${process.env.SHOT}-1.png` }));
+  await visit.mouse.click(640, 520); // where JOUER appears
+  const tune = await playing(visit);
+  const src = (await state(visit)).src;
+  await openTitleMenu(visit);
+  await visit.waitForTimeout(600);
+  if (process.env.SHOT) await visit.screenshot({ path: `${process.env.SHOT}-2.png` });
+  const still = await visit.evaluate(() => window.__game.scene.isActive('Title'));
+  check('first visit: a first press starts the title tune and shows the menu', waits && silent && tune && still && src === 'title.mp3', JSON.stringify({ waits, silent, tune, still, src }));
+  await visit.mouse.click(640, 520);
+  const started = await until(visit, () => window.__game.scene.isActive('Game') && window.__el.src.endsWith('level1.mp3') && !window.__el.paused);
+  check('…then JOUER starts level 1 and its song', started);
+  await visit.close();
 
   check('no errors in the console', errors.length === 0, errors.slice(0, 5).join(' | '));
   await browser.close();

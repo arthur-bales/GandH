@@ -117,6 +117,7 @@ export class ChihuahuaAI {
     this.boss.dizzy(false);
     this.biteActive = false;
     this.boss.flash();
+    this.boss.squash.kick(-0.28);
     if (this.boss.health <= 0) {
       this.die(fromX);
       return true;
@@ -151,6 +152,7 @@ export class ChihuahuaAI {
     if (this.biteCooldown > 0) this.biteCooldown -= dt;
     this.t -= dt;
     const b = this.boss;
+    b.squash.update(dt);
     const dist = Math.abs(h.x - b.x);
 
     switch (this.state) {
@@ -308,6 +310,7 @@ export class ChihuahuaAI {
     // always a real dash, even if Harley slipped behind him meanwhile
     this.chargeStop = this.dir > 0 ? Math.max(aim, b.x + 180) : Math.min(aim, b.x - 180);
     b.play('dash');
+    b.squash.kick(-0.14); // long and low
     b.dust(5, -this.dir);
     Sfx.play(b.sprite.scene, 'whoosh');
     this.lastMove = 'charge';
@@ -354,6 +357,7 @@ export class ChihuahuaAI {
     b.warn(false);
     b.jitter = 0;
     b.play('strike', true);
+    b.squash.kick(0.12);
     const to = this.arena.clamp(b.x + this.dir * BOSS.bite.lunge, BOSS.body.width / 2);
     const s = b.sprite.scene;
     s.tweens.add({ targets: b, x: to, duration: 150, ease: 'Quad.easeOut' });

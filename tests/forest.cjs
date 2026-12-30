@@ -4,6 +4,7 @@
  *   node tests/forest.cjs [url]
  */
 const { chromium } = require('playwright');
+const { openTitleMenu } = require('./lib-title.cjs');
 const BASE = process.argv[2] || 'http://localhost:5173/';
 const G = 896;
 
@@ -23,7 +24,7 @@ function check(name, ok, info = '') {
   // --- title → Jouer → forest
   await page.goto(BASE);
   await page.waitForFunction(() => window.__game && window.__game.scene.isActive('Title'), null, { timeout: 20000 });
-  await page.waitForTimeout(1500);
+  await openTitleMenu(page);
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__game.scene.getScene('Game')?.chars, null, { timeout: 20000 });
   await page.waitForTimeout(800);
@@ -171,6 +172,7 @@ function check(name, ok, info = '') {
     const flat = (l) => l.flatMap((o) => (o.list ? [o, ...flat(o.list)] : [o]));
     const btn = flat(window.__game.scene.getScene('UI').children.list).find((o) => o.list && o.list.some((t) => t.type === 'Text' && t.text.includes('Niveau suivant')));
     btn.emit('pointerdown');
+    btn.emit('pointerup');
   });
   await page.waitForFunction(() => window.__game.scene.getScene('Game')?.level?.def.id === 'forest2' && window.__game.scene.getScene('Game').chars, null, { timeout: 15000 }).catch(() => {});
   const next2 = await G_(() => { const sc = window.__game.scene.getScene('Game'); return { id: sc.level.def.id, chars: sc.chars.characters.map((c) => c.id) }; });
@@ -178,7 +180,7 @@ function check(name, ok, info = '') {
   // title screen: JOUER now continues at level 2, level buttons shown
   await page.goto(BASE);
   await page.waitForFunction(() => window.__game && window.__game.scene.isActive('Title'), null, { timeout: 20000 });
-  await page.waitForTimeout(1800);
+  await openTitleMenu(page);
   const lvl = await G_(() => window.__game.scene.getScene('Title').children.list.filter((o) => o.getData && o.getData('level')).map((o) => o.getData('level')));
   check('title shows the level buttons', lvl.join(',') === 'forest1,forest2,road3,level4', lvl.join(','));
   await page.keyboard.press('Enter');

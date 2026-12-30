@@ -154,7 +154,7 @@ function installHelpers() {
   const clickBtn = (label, pg = page) => pg.evaluate((l) => {
     const flat = (a) => a.flatMap((o) => (o.list ? [o, ...flat(o.list)] : [o]));
     const b = flat(window.__game.scene.getScene('BossUI').children.list).find((o) => o.list && o.list.some((t) => t.type === 'Text' && t.text.replace(/‌/g, '').includes(l)));
-    if (b) b.emit('pointerdown');
+    if (b) { b.emit('pointerdown'); b.emit('pointerup'); }
     return !!b;
   }, label);
   const bot = (name) => E((n) => { window.__bot = n ? window.__bots[n] : null; if (!n) window.__bots.idle(null, window.__virtualInput); }, name);
@@ -367,6 +367,7 @@ function installHelpers() {
 
   // ------------------------------------------------------------------ replay: everything reset
   await clickBtn('Rejouer');
+  await page.waitForFunction(() => window.__game.scene.getScene('Boss').phase === 'intro', null, { timeout: 5000 }).catch(() => {}); // short fade first
   await wait(400);
   s = await st();
   check('Rejouer: full reset (boss 6 HP, Harley 3 hearts, intro, no panel)', s.bhp === 6 && s.hp === 3 && s.phase === 'intro' && !(await E(() => window.__game.scene.getScene('BossUI').overlay)), JSON.stringify(s));
@@ -400,6 +401,7 @@ function installHelpers() {
   await shot('l4-07-defeat');
   check('defeat screen « Harley est K.O. ! » + Réessayer', texts.includes('Harley est K.O. !') && texts.includes('Réessayer'), texts.filter((t) => t.length > 4).join(' | '));
   await clickBtn('Réessayer');
+  await page.waitForFunction(() => window.__game.scene.getScene('Boss').phase === 'intro', null, { timeout: 5000 }).catch(() => {}); // short fade first
   await wait(400);
   s = await st();
   check('Réessayer: everything is reset', s.bhp === 6 && s.hp === 3 && s.phase === 'intro' && s.ai === 'intro' && !(await E(() => window.__game.scene.getScene('BossUI').overlay)) && !(await E(() => window.__game.scene.getScene('BossUI').bar.visible)), JSON.stringify(s));

@@ -15,6 +15,7 @@ import { BouncePad } from '../objects/BouncePad';
 import { DECOR_SETS, propInfo } from '../config/forest';
 import type { Activatable, Interactable } from '../objects/types';
 import type { Character } from '../characters/Character';
+import { Foliage } from '../objects/Foliage';
 import { StaticCuller } from '../utils/StaticCuller';
 
 /** Everything a loaded level exposes to the game systems. */
@@ -40,6 +41,8 @@ export interface BuiltLevel {
   vehicle: Phaser.GameObjects.Image | null;
   /** Called every frame with the camera (illustrated backdrop parallax). */
   onCamera: ((cam: Phaser.Cameras.Scene2D.Camera) => void)[];
+  /** Bushes, grass… that rustle when a character runs through them. */
+  plants: Foliage[];
   /** Static terrain and decor, hidden while off screen. */
   culler: StaticCuller;
 }
@@ -77,6 +80,7 @@ export class LevelLoader {
       plates: [],
       hints: [],
       vehicle: null,
+      plants: [],
       onCamera: [],
       culler: new StaticCuller(),
     };
@@ -84,7 +88,7 @@ export class LevelLoader {
 
     LevelLoader.buildBackground(scene, def, level);
     def.platforms.forEach((p, i) => LevelLoader.buildPlatform(scene, def, p, level, i));
-    def.decor?.forEach((d) => LevelLoader.buildDecor(scene, def, d, level.culler));
+    def.decor?.forEach((d) => LevelLoader.buildDecor(scene, def, d, level));
     const v = def.exitVehicle;
     if (v && scene.textures.exists(v.key)) {
       // drawn as is (no decor tint): it is the family's own van
@@ -131,7 +135,7 @@ export class LevelLoader {
           const spot = new DigSpot(scene, o.x, o.y, (x, y) => {
             if (o.reward === 'none') return;
             const b = new Biscuit(scene, x, y);
-            scene.tweens.add({ targets: b, y: y - 60, duration: 350, ease: 'Quad.easeOut', yoyo: true });
+            b.popOut();
             level.biscuits.push(b);
             hooks.onBiscuitSpawned(b);
           });
@@ -286,7 +290,7 @@ export class LevelLoader {
     return img;
   }
 
-  private static buildDecor(scene: Phaser.Scene, def: LevelDefinition, d: DecorDef, culler: StaticCuller): void {
+  private static buildDecor(scene: Phaser.Scene, def: LevelDefinition, d: DecorDef, level: BuiltLevel): void {
     // theme prop first, then any texture key as is (generated textures…)
     let key = LevelLoader.skin(def, d.key)!;
     if (!scene.textures.exists(key)) key = d.key;
@@ -311,7 +315,8 @@ export class LevelLoader {
     if (d.sway) {
       scene.tweens.add({ targets: img, angle: { from: -2, to: 2 }, duration: 1800 + ((d.x * 7) % 900), yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     }
-    culler.add(img);
+    level.culler.add(img);
+    if (Foliage.KEYS.has(d.key) && !d.sway) level.plants.push(new Foliage(scene, img));
   }
 
   private static buildBackground(scene: Phaser.Scene, def: LevelDefinition, level: BuiltLevel): void {

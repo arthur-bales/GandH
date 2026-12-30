@@ -4,6 +4,7 @@
  *   node tests/sounds.cjs [url]
  */
 const { chromium } = require('playwright');
+const { openTitleMenu } = require('./lib-title.cjs');
 const BASE = process.argv[2] || 'http://localhost:5173/';
 
 const results = [];
@@ -22,7 +23,7 @@ function check(name, ok, info = '') {
 
   await page.goto(BASE);
   await page.waitForFunction(() => window.__game && window.__game.scene.isActive('Title'), null, { timeout: 20000 });
-  await page.waitForTimeout(500);
+  await openTitleMenu(page);
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__game.scene.getScene('Game')?.chars && window.__game.sound.context.state === 'running', null, { timeout: 20000 });
 

@@ -4,6 +4,7 @@
  *   node tests/road3.cjs [url]          SHOTS=<dir> also saves screenshots
  */
 const { chromium, devices } = require('playwright');
+const { openTitleMenu } = require('./lib-title.cjs');
 const BASE = process.argv[2] || 'http://localhost:5173/';
 const SHOTS = process.env.SHOTS;
 
@@ -198,6 +199,13 @@ function check(name, ok, info = '') {
   q = await trial();
   check('starts again, stopped, from the last checkpoint', q.v < 60 && Math.abs(q.x - q.respawn) < 60 && q.ctrl, `x=${q.x.toFixed(0)} checkpoint=${q.respawn}`);
 
+  // throttle released during the jump: the van levels itself and lands safely
+  await place(bump - 400, 760);
+  await page.keyboard.down('ArrowRight'); await inAir(); await gwait(350); await page.keyboard.up('ArrowRight');
+  await page.waitForFunction(() => { const s = window.__game.scene.getScene('Drive'); return s.phase !== 'drive' || s.van.grounded; }, null, { timeout: 15000, polling: 16 });
+  q = await trial();
+  check('throttle released during the jump: the van levels itself, no accident', q.phase === 'drive' && q.crashes === crashes0 + 1, `crashes ${q.crashes}`);
+
   await place(obstacle - 400, 300);
   await page.waitForFunction((n) => window.__game.scene.getScene('Drive').crashes > n, crashes0 + 1, { timeout: 15000 }).catch(() => {});
   q = await trial();
@@ -263,7 +271,7 @@ function check(name, ok, info = '') {
   const clickBtn = (label) => E((l) => {
     const flat = (a) => a.flatMap((o) => (o.list ? [o, ...flat(o.list)] : [o]));
     const b = flat(window.__game.scene.getScene('DriveUI').children.list).find((o) => o.list && o.list.some((t) => t.type === 'Text' && t.text.replace(/‌/g, '').includes(l)));
-    if (b) b.emit('pointerdown');
+    if (b) { b.emit('pointerdown'); b.emit('pointerup'); }
     return !!b;
   }, label);
   check('Niveau suivant is clickable', await clickBtn('Niveau suivant'));
@@ -281,7 +289,7 @@ function check(name, ok, info = '') {
   // ------------------------------------------------------------------ title screen: level buttons
   await page.goto(BASE);
   await page.waitForFunction(() => window.__game?.scene.isActive('Title'), null, { timeout: 20000 });
-  await wait(2500);
+  await openTitleMenu(page);
   const lv = await E(() => window.__game.scene.getScene('Title').children.list.filter((o) => o.getData && o.getData('level')).map((o) => o.getData('level')));
   check('title screen lists Niveau 3 and Niveau 4', lv.includes('road3') && lv.includes('level4'), lv.join(','));
 

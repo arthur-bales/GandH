@@ -14,6 +14,8 @@ export interface Interactable {
   readonly area: Phaser.Geom.Rectangle;
   /** Where the prompt bubble is displayed. */
   readonly promptPosition: Phaser.Math.Vector2;
+  /** Can only be used with both feet on the ground (asked for in the air: done on landing). */
+  readonly needsGround?: boolean;
   canInteract(c: Character): boolean;
   promptText(c: Character): string;
   interact(c: Character): void;

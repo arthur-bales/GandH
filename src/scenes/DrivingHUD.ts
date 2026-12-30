@@ -1,12 +1,16 @@
 import Phaser from 'phaser';
-import { illustratedEndScreen, lig, storyPage } from '../ui/EndScreen';
+import { illustratedEndScreen, storyPage } from '../ui/EndScreen';
+import { lig } from '../ui/lig';
+import { isLeaving, leave } from '../ui/transition';
 import { Sfx } from '../audio/Sfx';
 import { FONT } from '../config/gameConfig';
 import { bus, EV } from '../core/events';
+import { safeSides } from '../ui/safeArea';
 import { CHARACTERS, type CharacterId } from '../config/characters';
 import { SPRITE_MANIFESTS, textureKey } from '../config/animations';
 import { DRIVING, KMH } from '../config/driving';
 import { ROAD, villainFrame } from '../config/road';
+import { sceneForLevel } from '../levels';
 import { PedalControls } from '../ui/PedalControls';
 import { pixelPanel, type PanelButton } from '../ui/Panel';
 import { Toast } from '../ui/Toast';
@@ -65,24 +69,28 @@ export class DrivingHUD extends Phaser.Scene {
     // --- biscuits (top-left, same pill as the platformer levels)
     const pill = this.add.graphics();
     pill.fillStyle(DARK, 0.55).fillRoundedRect(16, 16, 190, 56, 28);
-    this.add.image(48, 44, 'biscuit').setScale(1.05);
+    const biscuit = this.add.image(48, 44, 'biscuit').setScale(1.05);
     this.biscuitText = this.add.text(78, 44, '0 / 0', { fontFamily: FONT, fontSize: '28px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0, 0.5);
 
     // --- protesters cleared (under the biscuits): the villain's head as icon
     pill.fillStyle(DARK, 0.55).fillRoundedRect(16, 80, 190, 56, 28);
     const V = ROAD.manifest.villain;
-    const head = this.add.image(48, 108, ROAD.villain, villainFrame('sign_small')).setScale(0.32).setFlipX(true);
+    const head = this.add.image(36, 108, ROAD.villain, villainFrame('sign_small')).setScale(0.32).setFlipX(true);
     head.setCrop(V.frameWidth * 0.18, 0, V.frameWidth * 0.62, V.frameHeight * 0.36).setOrigin(V.anchor.x, 0.18);
     this.koText = this.add.text(78, 108, '0 / 0', { fontFamily: FONT, fontSize: '28px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0, 0.5);
+
+    // both panels stay clear of the notch
+    const safe = safeSides(this);
+    this.add.container(safe.left, 0, [pill, biscuit, this.biscuitText, head, this.koText]);
 
     // --- trip to the house (top-centre)
     this.buildProgress(W);
 
     // --- speedometer (top-right, over the sky: never hides the road)
-    this.buildSpeedometer(W - 90, 168);
+    this.buildSpeedometer(W - safe.right - 90, 168);
 
     // --- pause button (top-right)
-    this.pauseBtn = this.buildPauseButton(W - 85, 48);
+    this.pauseBtn = this.buildPauseButton(W - safe.right - 85, 48);
 
     // --- keyboard help (desktop)
     this.add
@@ -135,8 +143,8 @@ export class DrivingHUD extends Phaser.Scene {
       this.scale.off(Phaser.Scale.Events.RESIZE, onResize);
     });
 
-    this.input.keyboard?.on('keydown-P', () => this.togglePause());
-    this.input.keyboard?.on('keydown-ESC', () => this.togglePause());
+    this.input.keyboard?.on('keydown-P', (e: KeyboardEvent) => !e.repeat && this.togglePause());
+    this.input.keyboard?.on('keydown-ESC', (e: KeyboardEvent) => !e.repeat && this.togglePause());
 
     // state of the level when the HUD is (re)built (start, rotation)
     const g = this.game3;
@@ -315,7 +323,11 @@ export class DrivingHUD extends Phaser.Scene {
   }
 
   private goNext(r: DriveResult): void {
-    if (r.next && this.game3.startLevel(r.next)) return;
+    const { next } = r;
+    if (next && sceneForLevel(next)) {
+      leave(this, () => this.game3.startLevel(next));
+      return;
+    }
     this.toast('Le niveau suivant arrive bientôt !');
     this.endPanel(r); // the next level does not exist yet: back to the end screen
   }
@@ -326,7 +338,7 @@ export class DrivingHUD extends Phaser.Scene {
   }
 
   togglePause(): void {
-    if (this.overlay && !this.paused) return; // end panel open
+    if ((this.overlay && !this.paused) || isLeaving(this)) return; // end panel open, or the level is being left
     if (this.paused) {
       this.paused = false;
       this.closeOverlay();
@@ -362,19 +374,19 @@ export class DrivingHUD extends Phaser.Scene {
   }
 
   private restart(): void {
-    this.closeOverlay();
-    this.paused = false;
     VirtualPedals.reset();
-    this.scene.resume('Drive');
-    this.game3.restartLevel();
+    leave(this, () => {
+      this.scene.resume('Drive');
+      this.game3.restartLevel();
+    });
   }
 
   private toTitle(): void {
-    this.closeOverlay();
-    this.paused = false;
     VirtualPedals.reset();
-    this.scene.stop('Drive');
-    this.scene.start('Title');
+    leave(this, () => {
+      this.scene.stop('Drive');
+      this.scene.start('Title');
+    });
   }
 
   private showComplete(r: DriveResult): void {
@@ -412,7 +424,5 @@ export class DrivingHUD extends Phaser.Scene {
       return;
     }
     this.overlay = this.panel(r.title, [...r.lines, ...stats], buttons);
-    this.overlay.setAlpha(0);
-    this.tweens.add({ targets: this.overlay, alpha: 1, duration: 500 });
   }
 }

@@ -17,7 +17,7 @@ export class BossHealthBar {
   private max = 1;
   hp = 0;
 
-  constructor(private scene: Phaser.Scene, x: number, y: number, width: number) {
+  constructor(private scene: Phaser.Scene, private x: number, y: number, width: number) {
     this.w = width;
     const h = 22;
     const bg = scene.add.graphics();
@@ -64,7 +64,7 @@ export class BossHealthBar {
     this.scene.tweens.killTweensOf(this);
     this.shown = this.hp;
     this.draw(true);
-    this.scene.tweens.add({ targets: this.c, x: { from: this.c.x - 6, to: this.c.x }, duration: 220, ease: 'Bounce.easeOut' });
+    this.scene.tweens.add({ targets: this.c, x: { from: this.x - 6, to: this.x }, duration: 220, ease: 'Bounce.easeOut' });
     this.scene.time.delayedCall(90, () => this.draw());
     this.scene.tweens.add({ targets: this, trail: this.hp, delay: 350, duration: 500, ease: 'Cubic.easeIn', onUpdate: () => this.draw() });
   }

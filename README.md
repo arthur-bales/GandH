@@ -11,6 +11,15 @@ npm run build        # build de production dans dist/
 URL utiles : `?anims` ouvre directement le banc de test des animations, `?play` (ou `?level=forest1`) saute l'écran d'accueil,
 `?level=test` ouvre le niveau de test (les deux personnages, toutes les mécaniques).
 
+## Plein écran sur iPhone
+
+Safari ne permet pas aux pages web de masquer ses barres sur iPhone. Il faut ajouter le jeu à l'écran d'accueil
+(Partager, puis « Sur l'écran d'accueil ») et le lancer depuis son icône. L'écran « Tourne ton téléphone » l'explique.
+L'image passe sous l'encoche ; `src/ui/safeArea.ts` garde les boutons et les compteurs à côté.
+Bug connu d'iOS 27 (WebKit 336512) : lancé téléphone déjà à l'horizontale, le jeu peut laisser une bande vide ;
+le remettre à la verticale puis à l'horizontale la fait disparaître.
+Test : `node tests/fullscreen.cjs`.
+
 ## Niveau 1 — Perdu dans la forêt
 
 Harley s'est perdu dans la forêt et doit retrouver Georges, qui l'attend au bout du niveau. Seul Harley
@@ -105,6 +114,16 @@ levier, tunnel, creusement, aboiement, flair, plateforme mobile, chute/réappari
 (« Niveau suivant » du niveau 1 au niveau 2, « Recommencer »), écrans de fin conservés après une rotation / un redimensionnement
 (plateforme, conduite, boss), décor hors écran masqué puis réaffiché.
 
+`npm run playtest:polish` (`tests/polish.cjs`, 22 vérifications) : Échap maintenu, temps figé en pause, même saut à 60, 144 et 240 images/s,
+actions simultanées, creusement interrompu, menus pressés plusieurs fois, 100 s de touches au hasard par niveau, 20 redémarrages et 2 minutes sans jouer
+(rien ne s'accumule). Le test fait avancer le jeu lui-même : son résultat ne dépend pas de la machine.
+
+Sur une machine sans carte graphique, lancer les autres tests avec `node -r ./tests/steady.cjs tests/<nom>.cjs` : la logique reste à 60 pas par seconde.
+
+Ressenti (« game feel »), partagé par les niveaux : `utils/Squash.ts` (étirement, dessin seulement, jamais la boîte de collision),
+`utils/BodySmoother.ts` (mouvement fluide sur les écrans 90 à 240 Hz), `utils/hitStop.ts` (arrêt bref à l'impact), `utils/Fx.ts` (poussière, étincelles),
+`objects/Foliage.ts` (buissons qui bougent au passage), `ui/transition.ts` (fondu entre les menus et les niveaux).
+
 Performance : le décor statique (tuiles de terrain, arbres, îlots…) hors du champ de la caméra est masqué
 (`src/utils/StaticCuller.ts`) : environ 270 objets dessinés par image au lieu de 1 150 dans la forêt.
 
@@ -144,6 +163,9 @@ ffmpeg -i chanson.m4a -map 0:a:0 -map_metadata -1 -af volume=-3dB -c:a libmp3lam
 
 Chansons fournies par Arthur, créées avec Suno.
 
+L'écran d'accueil joue `title.mp3` (CC0, voir [`public/assets/music/CREDITS.md`](public/assets/music/CREDITS.md)). Les navigateurs interdisent le son avant un premier appui :
+au premier chargement, l'écran affiche donc « Clique ou appuie sur une touche » avant le menu.
+
 ## Niveau 2 — Retrouver le Trafic
 
 `src/levels/forest2.ts` : Harley et Georges sont jouables (TAB / bouton CHANGER). Le niveau apprend le changement de personnage :
@@ -176,10 +198,10 @@ Un méchant n'est renversé (effet cartoon, sans sang) qu'au-dessus d'une vitess
 En dessous de cette vitesse, le van rebondit (« Trop lent ! »).
 Les dos-d'âne font sauter le van, et des biscuits sont placés sur la trajectoire.
 
-**Équilibre façon moto trial** : en l'air, GAZ lève le nez du van et FREIN le baisse, et le nez retombe tout seul.
+**Équilibre façon moto trial** : en l'air, GAZ lève le nez du van et FREIN le baisse, et le van se remet à plat tout seul quand on lâche les pédales.
 Il faut se poser parallèle à la route : un cadran au-dessus du van montre l'inclinaison (vert = parfait, avec un petit élan en bonus,
-jaune = correct, rouge = accident). Des troncs et des éboulements (`obstacles`) ne se franchissent qu'en sautant à fond depuis la bosse qui les précède.
-Un accident coûte 2 biscuits et ramène au dernier drapeau franchi (`checkpoints`). Réglages : `DRIVING.trial`.
+jaune = correct, rouge = accident). Des troncs et des éboulements (`obstacles`) ne se franchissent qu'en sautant avec de l'élan (environ 95 km/h) depuis la bosse qui les précède.
+Un accident coûte 1 biscuit et ramène au dernier drapeau franchi (`checkpoints`). Réglages : `DRIVING.trial`.
 
 Dans une zone radar limitée à 60 km/h, un flash coûte des biscuits.
 

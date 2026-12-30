@@ -4,6 +4,7 @@ import { BOSS, HARLEY_ATTACK } from '../config/boss';
 import { FONT } from '../config/gameConfig';
 import type { Dog } from '../characters/Dog';
 import type { InputFrame } from '../input/InputManager';
+import { hitStop } from '../utils/hitStop';
 import { BOSS_DEPTH, type BossArena } from './BossArena';
 import type { ChihuahuaAI } from './ChihuahuaAI';
 import type { ChihuahuaBoss } from './ChihuahuaBoss';
@@ -21,6 +22,8 @@ const WORDS = ['PAF !', 'BAM !', 'WOUF !', 'POK !', 'VLAN !'];
  */
 export class BossFightController {
   private barkCooldown = 0;
+  /** A bark asked for just before the previous one ends still comes out (s left). */
+  private barkAsked = 0;
   private stompCooldown = 0;
   private shrugCooldown = 0;
   /** Harley's hits that landed / hearts Harley lost (end screen). */
@@ -40,9 +43,11 @@ export class BossFightController {
     private ai: ChihuahuaAI,
   ) {}
 
+  private readonly rect = new Phaser.Geom.Rectangle();
+
   private get harleyRect(): Phaser.Geom.Rectangle {
     const b = this.harley.body;
-    return new Phaser.Geom.Rectangle(b.x + 4, b.y + 4, b.width - 8, b.height - 4);
+    return this.rect.setTo(b.x + 4, b.y + 4, b.width - 8, b.height - 4);
   }
 
   update(dt: number, input: InputFrame): void {
@@ -51,7 +56,8 @@ export class BossFightController {
     this.shrugCooldown -= dt;
     if (!this.enabled) return;
     const h = this.harley;
-    if (input.barkPressed && this.barkCooldown <= 0 && h.controlsEnabled && !h.dead) this.bark();
+    this.barkAsked = input.barkPressed ? HARLEY_ATTACK.buffer : this.barkAsked - dt;
+    if (this.barkAsked > 0 && this.barkCooldown <= 0 && h.controlsEnabled && !h.dead) this.bark();
 
     const hr = this.harleyRect;
     const bb = this.boss.body;
@@ -61,10 +67,13 @@ export class BossFightController {
     if (falling && overlapX && this.stompCooldown <= 0 && h.body.bottom >= bb.y - 6 && h.body.bottom <= bb.y + 22 && this.ai.state !== 'dead') {
       this.stompCooldown = 0.3;
       if (this.ai.vulnerable && this.ai.hit(h.x)) {
-        h.body.setVelocityY(-HARLEY_ATTACK.stompBounce);
+        h.bounce(HARLEY_ATTACK.stompBounce);
+        h.squash.kick(0.2);
         this.landHit(bb.centerX, bb.y + 6);
       } else {
-        h.body.setVelocityY(-HARLEY_ATTACK.stompBounce * 0.75);
+        h.bounce(HARLEY_ATTACK.stompBounce * 0.75);
+        h.squash.kick(0.14);
+        this.boss.squash.kick(-0.1);
         Sfx.play(this.scene, 'bounce', { pitch: 1.2 });
         if (!this.ai.busyAttacking) this.shrug();
       }
@@ -78,6 +87,7 @@ export class BossFightController {
         Sfx.play(this.scene, 'hurt');
         this.scene.cameras.main.flash(140, 255, 90, 90);
         this.scene.cameras.main.shake(140, 0.006);
+        hitStop(this.scene, 80);
         this.popWord('Aïe !', h.x, h.y - 70, '#ff6b6b');
         this.onHarleyHit?.(h.health);
         if (h.health <= 0) this.onHarleyDown?.();
@@ -88,15 +98,17 @@ export class BossFightController {
   /** Harley barks: a short-range blast in front of him. */
   private bark(): void {
     const h = this.harley;
+    if (!h.bark()) return;
     // turns toward the chihuahua when he is near: no need to aim precisely
     if (Math.abs(this.boss.x - h.x) < HARLEY_ATTACK.reach * 1.8) {
       h.facing = this.boss.x >= h.x ? 1 : -1;
       h.setFlipX(h.facing < 0);
     }
-    if (!h.bark()) return;
+    this.barkAsked = 0;
     this.barkCooldown = HARLEY_ATTACK.cooldown;
     Sfx.play(this.scene, 'bark');
     h.body.setVelocityX(h.facing * HARLEY_ATTACK.lunge);
+    h.squash.kick(-0.08);
     const dir = h.facing;
     this.scene.time.delayedCall(HARLEY_ATTACK.delay * 1000, () => {
       if (!h.active || h.dead) return;
@@ -122,7 +134,11 @@ export class BossFightController {
     this.landed++;
     Sfx.play(this.scene, 'hit');
     this.scene.time.delayedCall(70, () => Sfx.play(this.scene, 'yelp'));
-    this.scene.cameras.main.shake(110, 0.005);
+    // the last blow holds longer
+    const ko = this.boss.health <= 0;
+    hitStop(this.scene, ko ? 220 : 90);
+    this.scene.cameras.main.shake(ko ? 320 : 110, ko ? 0.011 : 0.005);
+    if (ko) this.scene.time.delayedCall(60, () => Sfx.play(this.scene, 'bonk'));
     this.popWord(Phaser.Utils.Array.GetRandom(WORDS), x, y - 30, '#ffd166', true);
     // little stars burst
     for (let i = 0; i < 8; i++) {

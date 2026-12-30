@@ -4,9 +4,12 @@ import { BOSS } from '../config/boss';
 import { FONT } from '../config/gameConfig';
 import { CHARACTERS } from '../config/characters';
 import { bus, EV } from '../core/events';
+import { safeSides } from '../ui/safeArea';
 import { VirtualInput } from '../input/VirtualInput';
 import { BossHealthBar } from '../ui/BossHealthBar';
-import { illustratedEndScreen, lig } from '../ui/EndScreen';
+import { illustratedEndScreen } from '../ui/EndScreen';
+import { lig } from '../ui/lig';
+import { isLeaving, leave } from '../ui/transition';
 import { drawHearts } from '../ui/Hearts';
 import { pixelPanel, type PanelButton } from '../ui/Panel';
 import { Toast } from '../ui/Toast';
@@ -50,8 +53,9 @@ export class BossHUD extends Phaser.Scene {
     const pill = this.add.graphics();
     pill.fillStyle(DARK, 0.55).fillRoundedRect(16, 16, 196, 52, 26);
     pill.fillStyle(CHARACTERS.dog.uiColor, 1).fillCircle(40, 42, 9);
-    this.add.text(56, 42, CHARACTERS.dog.displayName, { fontFamily: FONT, fontSize: '20px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0, 0.5);
+    const harley = this.add.text(56, 42, CHARACTERS.dog.displayName, { fontFamily: FONT, fontSize: '20px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0, 0.5);
     this.hearts = this.add.graphics();
+    this.add.container(safeSides(this).left, 0, [pill, harley, this.hearts]); // clear of the notch
 
     // --- boss health bar (top-centre, shown by the intro)
     this.bar = new BossHealthBar(this, W / 2 + 20, 50, Math.min(440, W * 0.34));
@@ -81,7 +85,10 @@ export class BossHUD extends Phaser.Scene {
     const onHealth = (id: string, hp: number, max: number) => {
       if (id !== 'dog') return;
       drawHearts(this.hearts, 140, 42, hp, max);
+      this.tweens.killTweensOf(this.hearts);
+      this.hearts.setX(0);
       this.tweens.add({ targets: this.hearts, alpha: { from: 0.2, to: 1 }, duration: 420, ease: 'Cubic.easeOut' });
+      if (hp < max) this.tweens.add({ targets: this.hearts, x: { from: -5, to: 5 }, duration: 45, yoyo: true, repeat: 3, onComplete: () => this.hearts.setX(0) });
     };
     const onShow = (name: string, hp: number, max: number) => this.bar.show(name, hp, max);
     const onBossHealth = (hp: number) => this.bar.set(hp);
@@ -108,8 +115,8 @@ export class BossHUD extends Phaser.Scene {
       bus.off(EV.gameOver, onGameOver);
       this.scale.off(Phaser.Scale.Events.RESIZE, onResize);
     });
-    this.input.keyboard?.on('keydown-P', () => this.togglePause());
-    this.input.keyboard?.on('keydown-ESC', () => this.togglePause());
+    this.input.keyboard?.on('keydown-P', (e: KeyboardEvent) => !e.repeat && this.togglePause());
+    this.input.keyboard?.on('keydown-ESC', (e: KeyboardEvent) => !e.repeat && this.togglePause());
 
     // state of the fight when the HUD is (re)built (start, rotation)
     const f = this.fight;
@@ -159,7 +166,7 @@ export class BossHUD extends Phaser.Scene {
   }
 
   togglePause(): void {
-    if (this.overlay && !this.paused) return; // end panel open
+    if ((this.overlay && !this.paused) || isLeaving(this)) return; // end panel open, or the fight is being left
     if (this.paused) {
       this.paused = false;
       this.closeOverlay();
@@ -195,19 +202,19 @@ export class BossHUD extends Phaser.Scene {
   }
 
   private restart(): void {
-    this.closeOverlay();
-    this.paused = false;
     VirtualInput.reset();
-    this.scene.resume('Boss');
-    this.fight.restartLevel();
+    leave(this, () => {
+      this.scene.resume('Boss');
+      this.fight.restartLevel();
+    });
   }
 
   private toTitle(): void {
-    this.closeOverlay();
-    this.paused = false;
     VirtualInput.reset();
-    this.scene.stop('Boss');
-    this.scene.start('Title');
+    leave(this, () => {
+      this.scene.stop('Boss');
+      this.scene.start('Title');
+    });
   }
 
   /** Victory (stats + next level) or game over (try again). */
@@ -255,7 +262,5 @@ export class BossHUD extends Phaser.Scene {
       ];
     }
     this.overlay = pixelPanel(this, r.won ? 'Victoire !' : r.title, lines, buttons);
-    this.overlay.setAlpha(0);
-    this.tweens.add({ targets: this.overlay, alpha: 1, duration: 500 });
   }
 }

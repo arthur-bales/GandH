@@ -39,6 +39,8 @@ export class VehicleController {
   private recoil = 0;
   /** Rotation speed in the air (rad/s, negative = nose going up). */
   private spin = 0;
+  /** The brake was tilting the van in the air: it does not brake after landing until pressed again. */
+  private brakeIsTilt = false;
   /** Lying on the road after an accident, until respawn(). */
   crashed = false;
   /** Landing after a real jump: `tilt` = angle between the van and the road (rad, absolute). */
@@ -163,6 +165,9 @@ export class VehicleController {
     this.time += dt;
     let throttle = this.controlsEnabled && input.throttle;
     let brake = this.controlsEnabled && input.brake && !throttle;
+    if (!brake) this.brakeIsTilt = false;
+    else if (!this.grounded) this.brakeIsTilt = true;
+    else if (this.brakeIsTilt) brake = false;
 
     // --- longitudinal
     let accel: number;
@@ -240,10 +245,10 @@ export class VehicleController {
     this.syncBody();
   }
 
-  /** In the air: throttle = nose up, brake = nose down (trials bike style). */
+  /** In the air: throttle = nose up, brake = nose down, neither = levels itself (trials bike style). */
   private updateTilt(throttle: boolean, brake: boolean, dt: number): void {
     if (!this.crashed) {
-      const torque = throttle ? -T.throttleTorque : brake ? T.brakeTorque : T.noseDrop;
+      const torque = throttle ? -T.throttleTorque : brake ? T.brakeTorque : -T.levelPull * this.angle - T.levelDamping * this.spin;
       this.spin = Phaser.Math.Clamp(this.spin + torque * dt, -T.maxSpin, T.maxSpin);
     }
     this.root.rotation += this.spin * dt;

@@ -19,6 +19,12 @@ function widthForWindow(): number {
   return Math.min(GAME_WIDTH_MAX, Math.max(GAME_WIDTH_MIN, w)) & ~1;
 }
 
+// iPhone browsers refuse full screen to web pages: only the home screen icon hides their bars.
+// The « turn your phone » screen explains it, unless the game already runs from that icon.
+if (/iPhone|iPod/.test(navigator.userAgent) && !(navigator as { standalone?: boolean }).standalone) {
+  document.documentElement.classList.add('iphone-browser');
+}
+
 /** Phaser draws text on canvases: the web font must be ready before the first text is created. */
 async function loadFonts(): Promise<void> {
   try {
@@ -55,6 +61,17 @@ void loadFonts().then(() => {
 
   // handy for tests / debugging from the browser console
   (window as unknown as { __game?: unknown }).__game = game;
+
+  // Phaser hands each key event to the scenes at once, but only empties its queue at the end
+  // of the frame: during a slow frame, fast presses were replayed several times (the pause
+  // menu opened and closed by itself). Registered after Phaser's own listeners.
+  game.events.once(Phaser.Core.Events.READY, () => {
+    const keyboard = game.input.keyboard as unknown as { queue: KeyboardEvent[] } | null;
+    if (!keyboard) return;
+    const handled = () => (keyboard.queue = []);
+    window.addEventListener('keydown', handled);
+    window.addEventListener('keyup', handled);
+  });
 
   // Orientation change / window resize: adapt the logical width (scenes listen to the scale 'resize' event).
   let resizeTimer: number | undefined;

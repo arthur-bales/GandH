@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { Sfx } from '../audio/Sfx';
 
 /** 5×7 bitmap glyphs — the button label is drawn pixel by pixel, no font involved. */
 const GLYPHS: Record<string, string[]> = {
@@ -126,7 +127,7 @@ export class PixelButton extends Phaser.GameObjects.Image {
       const was = this.down;
       this.down = false;
       this.refresh();
-      if (was) this.clickHandler();
+      if (was) this.click();
     });
   }
 
@@ -141,7 +142,12 @@ export class PixelButton extends Phaser.GameObjects.Image {
     this.scene.time.delayedCall(110, () => {
       this.down = false;
       this.refresh();
-      this.clickHandler();
+      this.click();
     });
+  }
+
+  private click(): void {
+    Sfx.play(this.scene, 'click');
+    this.clickHandler();
   }
 }

@@ -46,7 +46,7 @@ export class BarkTarget implements Interactable {
     this.requestBark(c);
   }
 
-  /** Called by the ability system when a bark happens at (x, y). */
+  /** Called by the ability system when a bark happens at (x, y). True when it wakes up for the first time. */
   hearBark(x: number, y: number): boolean {
     if (Phaser.Math.Distance.Between(x, y, this.x, this.y) > this.radius) return false;
     if (this.skin) {
@@ -59,11 +59,10 @@ export class BarkTarget implements Interactable {
     } else {
       this.scene.tweens.add({ targets: this.bell, angle: { from: -18, to: 18 }, duration: 120, yoyo: true, repeat: 3, onComplete: () => this.bell.setAngle(0) });
     }
-    if (!this.triggered) {
-      this.triggered = true;
-      unhighlight(this.bell); // done: no longer calls for attention
-      this.targets.forEach((t) => t.setActivated(true));
-    }
+    if (this.triggered) return false;
+    this.triggered = true;
+    unhighlight(this.bell); // done: no longer calls for attention
+    this.targets.forEach((t) => t.setActivated(true));
     return true;
   }
 }
