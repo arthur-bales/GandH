@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { FONT } from '../config/gameConfig';
-import { lig } from './EndScreen';
+import { lig } from './lig';
 
 /** Big framed notification that pops in the upper middle of the screen, then fades. */
 export class Toast {

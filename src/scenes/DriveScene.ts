@@ -21,6 +21,8 @@ import { CheckpointManager } from '../driving/CheckpointManager';
 import { BalanceGauge } from '../driving/BalanceGauge';
 import { DrivingInput, NO_DRIVE, VirtualPedals } from '../driving/DrivingInput';
 import { EngineSound } from '../driving/EngineSound';
+import { Fx } from '../utils/Fx';
+import { hitStop, isFrozen } from '../utils/hitStop';
 
 const MAX_DT = 1 / 30;
 
@@ -66,7 +68,8 @@ export class DriveScene extends Phaser.Scene {
   private streaks: { x: number; y: number; len: number; v: number }[] = [];
   phase: Phase = 'intro';
   private levelId = '';
-  private startTime = 0;
+  private fx!: Fx;
+  private hitStopRest = 0;
   private hornCooldown = 0;
   private hintsShown = new Set<number>();
   private zoneFlashed = new Set<number>();
@@ -95,6 +98,7 @@ export class DriveScene extends Phaser.Scene {
     this.flashed = 0;
     this.crashes = 0;
     this.simTime = 0;
+    this.hitStopRest = 0;
     this.introTimers = [];
     this.introShown = false;
     this.streaks = [];
@@ -122,7 +126,13 @@ export class DriveScene extends Phaser.Scene {
     this.engine = new EngineSound(this);
     this.speedLines = this.add.graphics().setScrollFactor(0).setDepth(DRIVE_DEPTH.effects + 5);
 
-    this.enemies.onKnockOver = () => bus.emit(EV.knockedChanged, this.enemies.knocked, this.enemies.total);
+    this.fx = new Fx(this, DRIVE_DEPTH.effects - 2);
+    this.enemies.onKnockOver = () => {
+      bus.emit(EV.knockedChanged, this.enemies.knocked, this.enemies.total);
+      // (only the first of a group: a stop on each one would feel like stuttering)
+      if (this.hitStopRest <= 0) hitStop(this, 45);
+      this.hitStopRest = 0.6;
+    };
     this.enemies.onTooSlow = () => bus.emit(EV.toast, "Trop lent ! Prends de l'élan !");
 
     this.van.onLanding = (tilt) => this.landed(tilt);
@@ -138,7 +148,6 @@ export class DriveScene extends Phaser.Scene {
     });
 
     VirtualPedals.reset();
-    this.startTime = this.time.now;
     if (this.scene.isActive('DriveUI')) this.scene.stop('DriveUI');
     this.scene.launch('DriveUI');
     bus.emit(EV.levelReady, def.name);
@@ -178,11 +187,13 @@ export class DriveScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ frame
   update(_time: number, delta: number): void {
+    if (isFrozen(this)) return; // hit stop (the keys pressed meanwhile are read on the next frame)
     const dt = Math.min(delta / 1000, MAX_DT);
+    this.hitStopRest -= dt;
     this.simTime += dt; // (a slow machine plays in slow motion: dt is capped)
     const input = this.phase === 'drive' ? this.input2.read() : (this.input2.read(), NO_DRIVE);
     const raw = this.phase === 'intro' ? this.input2.anyKeyDown || VirtualPedals.throttle : false;
-    if (raw && this.time.now - this.startTime > 1200) this.startDriving();
+    if (raw && this.simTime > 1.2) this.startDriving();
 
     if (input.hornPressed) this.honk();
     this.hornCooldown -= dt;
@@ -214,6 +225,8 @@ export class DriveScene extends Phaser.Scene {
       this.crash(this.van.angle < 0 ? 'Trop cabré ! Lâche le gaz en l’air !' : 'Trop piqué du nez ! Lâche le frein en l’air !');
     } else if (tilt <= DRIVING.trial.perfectAngle) {
       this.van.boost();
+      this.fx.sparkle(this.van.x, this.van.y - 10, 14);
+      Sfx.play(this, 'checkpoint', { volume: 0.8 });
       this.shout('PARFAIT !', '#95d5b2');
     }
   }
@@ -225,6 +238,9 @@ export class DriveScene extends Phaser.Scene {
     this.van.crash(thrownBack);
     this.cameras.main.shake(260, 0.01);
     Sfx.play(this, 'thud');
+    Sfx.play(this, 'bonk', { pitch: 0.75 });
+    hitStop(this, 90);
+    this.fx.dust(this.van.front - 30, this.van.y - 20, 14, thrownBack ? -160 : 90);
     this.shout('CRAC !', '#ff6b6b');
     const lost = this.collectibles.lose(DRIVING.trial.crashFine);
     bus.emit(EV.toast, lost > 0 ? `${advice} −${lost} biscuit${lost > 1 ? 's' : ''}` : advice);
@@ -334,7 +350,8 @@ export class DriveScene extends Phaser.Scene {
   /** The van has stopped in front of the house: Georges and Harley get out and go in. */
   private atHome(): void {
     this.phase = 'done';
-    const time = (this.time.now - this.startTime) / 1000;
+    const time = this.simTime;
+    this.time.delayedCall(500, () => Sfx.play(this, 'victory', { volume: 0.8 }));
     const def = this.def;
     Progress.complete(def.id, { biscuits: this.collectibles.collected, total: this.collectibles.total, time, enemies: this.enemies.knocked }, def.next);
     bus.emit(EV.toast, def.story.outroTitle);

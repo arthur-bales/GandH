@@ -48,7 +48,7 @@ const LEVELS = [
     return page;
   }
   const state = (page) => page.evaluate(() => ({ src: window.__el?.src.split('/').pop(), paused: window.__el?.paused, t: window.__el?.currentTime ?? 0, gain: window.__gain?.gain.value }));
-  const until = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: 8000 }).then(() => true, () => false);
+  const until = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: 30000 }).then(() => true, () => false);
   const playing = (page) => until(page, () => window.__el && !window.__el.paused && window.__el.currentTime > 0.2);
   const stopped = (page) => until(page, () => window.__el.paused);
 

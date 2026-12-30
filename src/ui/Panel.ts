@@ -1,14 +1,11 @@
 import Phaser from 'phaser';
 import { FONT } from '../config/gameConfig';
-import { lig } from './EndScreen';
+import { lig } from './lig';
+import { menuButtons, type MenuItem } from './MenuButton';
 
 const INK = '#2b2340';
 
-export interface PanelButton {
-  label: string;
-  action: () => void;
-  primary?: boolean;
-}
+export type PanelButton = MenuItem;
 
 /**
  * Framed cream panel in the middle of a dimmed screen: title, lines of text,
@@ -33,16 +30,9 @@ export function pixelPanel(scene: Phaser.Scene, title: string, lines: string[], 
     y += 34;
   }
   y += 14;
-  for (const b of buttons) {
-    const btn = scene.add.container(W / 2, y + 22);
-    const g = scene.add.graphics().fillStyle(0x1a1428, 1).fillRect(-154, -28, 308, 56).fillStyle(b.primary ? 0xffd166 : 0xffe9a8, 1).fillRect(-150, -24, 300, 48).fillStyle(0xffffff, 0.4).fillRect(-150, -24, 300, 7);
-    const t = scene.add.text(0, 0, lig(b.label), { fontFamily: FONT, fontSize: '22px', fontStyle: 'bold', color: INK }).setOrigin(0.5);
-    btn.add([g, t]).setSize(300, 48).setInteractive({ useHandCursor: true });
-    btn.on('pointerdown', b.action);
-    btn.on('pointerover', () => btn.setScale(1.04));
-    btn.on('pointerout', () => btn.setScale(1));
-    c.add(btn);
-    y += 66;
-  }
+  menuButtons(scene, c, buttons, W / 2, y + 22, 66, { width: 300, height: 48, fontSize: 22 });
+  // slides in rather than popping up
+  c.setAlpha(0).setY(14);
+  scene.tweens.add({ targets: c, alpha: 1, y: 0, duration: 160, ease: 'Quad.easeOut' });
   return c;
 }

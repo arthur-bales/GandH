@@ -104,6 +104,8 @@ export const HARLEY_ATTACK = {
   /** The blast hits this long after the key press (the bark frame with the open mouth). */
   delay: 0.12,
   cooldown: 0.5,
+  /** A bark pressed this long before the previous one ends is kept (s), as in the forest levels. */
+  buffer: 0.3,
   /** Small hop forward with the bark. */
   lunge: 160,
   /** Bounce when landing on the chihuahua's head. */

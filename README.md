@@ -114,6 +114,16 @@ levier, tunnel, creusement, aboiement, flair, plateforme mobile, chute/réappari
 (« Niveau suivant » du niveau 1 au niveau 2, « Recommencer »), écrans de fin conservés après une rotation / un redimensionnement
 (plateforme, conduite, boss), décor hors écran masqué puis réaffiché.
 
+`npm run playtest:polish` (`tests/polish.cjs`, 22 vérifications) : Échap maintenu, temps figé en pause, même saut à 60, 144 et 240 images/s,
+actions simultanées, creusement interrompu, menus pressés plusieurs fois, 100 s de touches au hasard par niveau, 20 redémarrages et 2 minutes sans jouer
+(rien ne s'accumule). Le test fait avancer le jeu lui-même : son résultat ne dépend pas de la machine.
+
+Sur une machine sans carte graphique, lancer les autres tests avec `node -r ./tests/steady.cjs tests/<nom>.cjs` : la logique reste à 60 pas par seconde.
+
+Ressenti (« game feel »), partagé par les niveaux : `utils/Squash.ts` (étirement, dessin seulement, jamais la boîte de collision),
+`utils/BodySmoother.ts` (mouvement fluide sur les écrans 90 à 240 Hz), `utils/hitStop.ts` (arrêt bref à l'impact), `utils/Fx.ts` (poussière, étincelles),
+`objects/Foliage.ts` (buissons qui bougent au passage), `ui/transition.ts` (fondu entre les menus et les niveaux).
+
 Performance : le décor statique (tuiles de terrain, arbres, îlots…) hors du champ de la caméra est masqué
 (`src/utils/StaticCuller.ts`) : environ 270 objets dessinés par image au lieu de 1 150 dans la forêt.
 

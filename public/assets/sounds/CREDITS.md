@@ -8,7 +8,7 @@ Sons découpés, mixés et égalisés par `tools/process_sounds.py`.
 licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Files renamed to the UCS naming convention; OGG previews
 transcoded from the original WAVs. Modified for this game: trimmed, layered and levelled.
 
-Fichiers : `biscuit_*`, `snap`, `jump_*`, `whoosh`, `bounce`, `bonk_*`, `hit_*`, `dig`, `land`, `door`, `thud_*`,
+Fichiers : `biscuit_*`, `snap`, `jump_*`, `whoosh`, `bounce`, `bonk_*`, `hit_*`, `dig`, `step_*`, `land`, `door`, `thud_*`,
 `engine`, `engine_slow`, `engine_high`, `flash`, `victory`, `defeat`.
 
 Récupérés dans https://github.com/facebookincubator/Meta-open-sound

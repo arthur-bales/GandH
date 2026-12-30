@@ -8,6 +8,15 @@ import { registerCharacterAnimations } from './animationRegistry';
 import { bus, EV } from '../core/events';
 import type { InputFrame } from '../input/InputManager';
 import { NO_INPUT } from '../input/InputManager';
+import { Squash } from '../utils/Squash';
+import type { Fx } from '../utils/Fx';
+
+/** After a take-off the ground is ignored this long (s): on a fast screen a frame can go by without a physics step. */
+const TAKE_OFF_LOCK = 0.05;
+/** Falls slower than this land silently (px/s): walking down a small edge. */
+const SOFT_LANDING = 260;
+/** Frames of the run animation (from 1) where a foot touches the ground. */
+const FOOTFALLS: Record<CharacterId, number[]> = { human: [1, 5], dog: [3, 6] };
 
 /**
  * Base playable character: platformer movement (acceleration, coyote time,
@@ -39,6 +48,15 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
   /** Set by launch() (bounce pads): no jump cut until the apex, animation shows a jump. */
   private launching = false;
   private launchedThisFrame = false;
+  private takeOffLock = 0;
+  /** Fall speed of the previous frame (strength of the landing). */
+  private fallSpeed = 0;
+  private skidCooldown = 0;
+  private flashLeft = 0;
+  /** Visual squash & stretch (drawn by BodySmoother, the hitbox never changes). */
+  readonly squash = new Squash();
+  /** Dust under the feet, given by the scene. */
+  fx?: Fx;
   private invulnerable = 0;
   health: number;
   /** True during the death animation: locomotion animations are frozen. */
@@ -86,6 +104,17 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
     this.body.setCollideWorldBounds(true);
     this.recomputeJumpPhysics();
     this.setDepth(DEPTH.inactiveCharacter);
+    this.on(Phaser.Animations.Events.ANIMATION_UPDATE, (anim: Phaser.Animations.Animation, frame: Phaser.Animations.AnimationFrame) => {
+      if (anim.key === `${id}:run` && FOOTFALLS[id].includes(frame.index)) this.footfall();
+    });
+  }
+
+  /** A paw / shoe touches the ground, in time with the run animation. */
+  private footfall(): void {
+    const speed = Math.abs(this.body.velocity.x) / this.def.movement.maxSpeed;
+    if (!this.onGround || speed < 0.4) return;
+    this.fx?.dust(this.x - this.facing * this.def.body.width * 0.35, this.y, 2, -this.facing * 45 * speed);
+    if (this.isControlled) Sfx.play(this.scene, 'step', { pitch: this.id === 'human' ? 0.85 : 1.25, volume: 0.5 + 0.3 * speed });
   }
 
   get id(): CharacterId {
@@ -97,7 +126,7 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
   }
 
   get onGround(): boolean {
-    return this.body.blocked.down || this.body.touching.down;
+    return this.takeOffLock <= 0 && (this.body.blocked.down || this.body.touching.down);
   }
 
   /** Derive gravity and take-off velocity from jump height + time to apex. */
@@ -131,6 +160,7 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
     const m = this.def.movement;
     const body = this.body;
     const inp = this.controlsEnabled ? input : NO_INPUT;
+    this.takeOffLock -= dt;
     const onGround = this.onGround;
     const locked = this.anim.movementLocked;
     const moveX = locked ? 0 : inp.moveX;
@@ -143,11 +173,16 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
     } else {
       this.coyote -= dt;
     }
-    if (inp.jumpPressed && !locked) this.buffer = m.jumpBuffer;
+    // (a jump asked for at the very end of a bark, a dig… is remembered too)
+    if (inp.jumpPressed) this.buffer = m.jumpBuffer;
     else this.buffer -= dt;
     if (this.invulnerable > 0) {
       this.invulnerable -= dt;
       this.setAlpha(this.invulnerable > 0 && Math.floor(this.invulnerable * 20) % 2 === 0 ? 0.4 : 1);
+    }
+    if (this.flashLeft > 0) {
+      this.flashLeft -= dt;
+      if (this.flashLeft <= 0) this.clearTint();
     }
 
     // --- horizontal ----------------------------------------------------
@@ -156,7 +191,10 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
     let vx = body.velocity.x;
     if (moveX !== 0) {
       let accel = m.acceleration * (onGround ? 1 : m.airControl);
-      if (Math.sign(vx) !== moveX && vx !== 0) accel *= m.turnMultiplier;
+      if (Math.sign(vx) !== moveX && vx !== 0) {
+        accel *= m.turnMultiplier;
+        this.skid(vx, onGround);
+      }
       vx = Phaser.Math.Clamp(vx + moveX * accel * dt, -maxSpeed, maxSpeed);
       this.facing = moveX;
     } else {
@@ -166,9 +204,11 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
     body.setVelocityX(vx);
     this.setFlipX(this.facing < 0);
 
+    this.skidCooldown -= dt;
+
     // --- jump ----------------------------------------------------------
     let jumped = false;
-    if (this.buffer > 0) {
+    if (this.buffer > 0 && !locked) {
       if (this.coyote > 0) {
         jumped = true;
       } else if (this.airJumpsLeft > 0) {
@@ -180,13 +220,17 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
         body.setVelocityY(-this.jumpVelocity);
         this.buffer = 0;
         this.coyote = 0;
+        this.takeOffLock = TAKE_OFF_LOCK;
         this.jumpCutDone = false;
+        this.squash.kick(0.17);
+        this.fx?.dust(this.x, this.y, 5, -this.facing * 40);
       }
     }
     if (this.launchedThisFrame) {
       jumped = true;
       this.launchedThisFrame = false;
       this.coyote = 0;
+      this.takeOffLock = TAKE_OFF_LOCK;
     }
     if (this.launching && body.velocity.y >= 0) {
       this.launching = false;
@@ -207,8 +251,10 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
       const airSeconds = this.airStart >= 0 ? (now - this.airStart) / 1000 : 0;
       if (airSeconds >= this.def.landingMinAirTime && !jumped) this.anim.playAction('landing');
       this.airStart = -1;
+      if (!jumped) this.touchDown(this.fallSpeed);
     }
     this.wasOnGround = onGround && !jumped;
+    this.fallSpeed = Math.max(0, body.velocity.y);
 
     if (!this.dead) this.anim.update(
       { onGround: onGround && !jumped, vx, vy: jumped ? -1 : body.velocity.y, maxSpeed: m.maxSpeed },
@@ -220,6 +266,36 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
     this.pushTime -= dt;
   }
 
+  /** Turning back at full speed: the feet scrape the ground. */
+  private skid(vx: number, onGround: boolean): void {
+    if (!onGround || this.skidCooldown > 0 || Math.abs(vx) < this.def.movement.maxSpeed * 0.6) return;
+    this.skidCooldown = 0.25;
+    this.fx?.dust(this.x + Math.sign(vx) * this.def.body.width * 0.4, this.y, 5, Math.sign(vx) * 90);
+  }
+
+  /** Feet back on the ground: the harder the fall, the stronger the squash, the dust and the thud. */
+  private touchDown(fallSpeed: number): void {
+    if (fallSpeed < SOFT_LANDING) return;
+    const k = Phaser.Math.Clamp((fallSpeed - SOFT_LANDING) / (this.def.movement.maxFallSpeed - SOFT_LANDING), 0, 1);
+    this.squash.kick(-0.1 - 0.13 * k);
+    this.fx?.land(this.x, this.y, this.def.body.width / 2, k);
+    Sfx.play(this.scene, 'thud', { pitch: this.id === 'human' ? 0.9 : 1.3, volume: 0.25 + 0.35 * k });
+  }
+
+  /** Thrown up by a blow or a rebound: full height, whether the jump button is held or not. */
+  bounce(vy: number): void {
+    this.body.setVelocityY(-vy);
+    this.jumpCutDone = true;
+    this.coyote = 0;
+    this.takeOffLock = TAKE_OFF_LOCK;
+  }
+
+  /** Short flash (hit). */
+  flash(): void {
+    this.setTintFill(0xffffff);
+    this.flashLeft = 0.07;
+  }
+
   /** Throws the character `height` px up (bounce pad), whatever the jump button does. */
   launch(height: number): void {
     const v = Math.sqrt(2 * this.gravity * height);
@@ -227,6 +303,7 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
     this.body.setVelocityY(-v);
     Sfx.play(this.scene, 'bounce');
     this.launching = true;
+    this.squash.kick(0.24);
     this.launchedThisFrame = true;
     this.buffer = 0;
   }
@@ -241,9 +318,12 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
     if (this.invulnerable > 0 || this.dead) return false;
     this.takeDamage(1);
     this.invulnerable = 1.2;
+    this.flash();
+    this.squash.kick(-0.16);
     if (this.health > 0) {
       const dir = Math.sign(this.x - fromX) || -this.facing;
-      this.body.setVelocity(dir * 260, -320);
+      this.body.setVelocityX(dir * 260);
+      this.bounce(320);
       this.playAction('hurt');
     }
     return true;
@@ -278,7 +358,9 @@ export class Character extends Phaser.Physics.Arcade.Sprite {
     this.launching = false;
     this.body.setMaxVelocity(10000, this.def.movement.maxFallSpeed);
     this.airStart = -1;
-    this.wasOnGround = false;
+    this.wasOnGround = true; // no landing effect when placed on the ground
+    this.takeOffLock = 0;
+    this.buffer = 0;
   }
 
   destroy(fromScene?: boolean): void {

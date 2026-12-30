@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { BOSS, BOSS_ASSETS } from '../config/boss';
 import { FONT } from '../config/gameConfig';
 import { speechBubble } from '../ui/SpeechBubble';
+import { Squash } from '../utils/Squash';
 import { BOSS_DEPTH, type BossArena } from './BossArena';
 
 /**
@@ -66,7 +67,7 @@ export class ChihuahuaBoss {
     const M = BOSS_ASSETS.manifest.chihuahua;
     this.x = x;
     this.sprite = scene.add.sprite(x, arena.groundY, BOSS_ASSETS.chihuahua, M.animations.idle.start).setDepth(BOSS_DEPTH.boss);
-    this.sprite.setScale(BOSS.height / M.standing.height);
+    this.sprite.setScale(this.baseScale);
     this.shadow = arena.shadow(BOSS.body.width * 1.25);
     this.face(-1);
     this.play('idle');
@@ -75,6 +76,9 @@ export class ChihuahuaBoss {
   /** Logical position (feet centre). The sprite adds a small trembling offset. */
   x: number;
   jitter = 0;
+  /** Visual squash & stretch (hits, landings, bites). */
+  readonly squash = new Squash(420, 17);
+  private readonly baseScale = BOSS.height / BOSS_ASSETS.manifest.chihuahua.standing.height;
 
   /** Visual size (world px) of a standing frame. */
   get visualHeight(): number {
@@ -116,7 +120,7 @@ export class ChihuahuaBoss {
   }
 
   update(): void {
-    this.sprite.setPosition(this.x + this.jitter, this.arena.groundY - this.lift);
+    this.sprite.setPosition(this.x + this.jitter, this.arena.groundY - this.lift).setScale(this.baseScale * this.squash.x, this.baseScale * this.squash.y);
     const s = Phaser.Math.Clamp(1 - this.lift / 220, 0.4, 1);
     this.shadow.setPosition(this.x - this.facing * 8, this.arena.groundY + 2).setScale(s).setAlpha(0.28 * s);
     const headY = this.sprite.y - BOSS.height - 4;
@@ -158,6 +162,9 @@ export class ChihuahuaBoss {
     this.alert?.destroy();
     this.alert = undefined;
     if (!on) return;
+    // the warning must stay readable: it replaces what she was saying
+    this.bubbleBox?.destroy();
+    this.bubbleBox = undefined;
     this.alert = this.scene.add
       .text(0, 0, '!', { fontFamily: FONT, fontSize: '34px', fontStyle: 'bold', color, stroke: '#2b2340', strokeThickness: 6 })
       .setOrigin(0.5, 1)

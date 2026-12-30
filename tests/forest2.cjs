@@ -59,7 +59,7 @@ function check(name, ok, info = '') {
     const flat = (l) => l.flatMap((o) => (o.list ? flat(o.list) : [o]));
     return { texts: flat(u.children.list).filter((o) => o.type === 'Text').map((o) => o.text), sw: u.touch.switchBtn.gfx.visible }; });
   check('switch button shown (two characters)', ui.sw);
-  check('intro: "On doit retrouver le Trafic"', ui.texts.some((t) => t.includes('retrouver le Trafic')));
+  check('intro: "On doit retrouver le Trafic"', ui.texts.some((t) => t.replace(/\u200C/g, '').includes('retrouver le Trafic')));
   check('Trafic texture loaded and placed', await E(() => { const v = window.__game.scene.getScene('Game').level.vehicle; return !!v && v.texture.key === 'trafic' && v.visible; }));
   check('biscuits spread over the level (≥ 25)', s.total >= 25, `${s.total}`);
 
@@ -245,7 +245,7 @@ function check(name, ok, info = '') {
     const flat = (l) => l.flatMap((o) => (o.list ? flat(o.list) : [o]));
     return flat(window.__game.scene.getScene('UI').children.list).filter((o) => o.type === 'Text').map((o) => o.text);
   });
-  check('end screen: "Enfin ! On peut rentrer !" + Niveau suivant', end.includes('Enfin ! On peut rentrer !') && end.some((t) => t.includes('Niveau suivant')), end.slice(-6).join(' | '));
+  check('end screen: "Enfin ! On peut rentrer !" + Niveau suivant', end.some((t) => t.replace(/\u200C/g, '') === 'Enfin ! On peut rentrer !') && end.some((t) => t.includes('Niveau suivant')), end.slice(-6).join(' | '));
   const save = await E(() => JSON.parse(localStorage.getItem('gh_progress_v1') || '{}'));
   check('progress saved (level 2 completed)', !!save.best?.forest2 && save.unlocked.includes('forest2'), JSON.stringify(save));
   check('biscuits were collected along the way', s.biscuits > 3, `${s.biscuits}`);

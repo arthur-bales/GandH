@@ -9,6 +9,7 @@ import type { Interactable } from './types';
 export class DigSpot implements Interactable {
   readonly area: Phaser.Geom.Rectangle;
   readonly promptPosition: Phaser.Math.Vector2;
+  readonly needsGround = true;
   dug = false;
   private mound: Phaser.GameObjects.Image;
 
@@ -47,7 +48,15 @@ export class DigSpot implements Interactable {
       frequency: 40,
     });
     dirt.setDepth(DEPTH.effects);
-    c.playAction('dig', () => this.finish());
+    // the hole is dug even if the animation is cut short: the biscuit is never lost
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      this.finish();
+    };
+    c.playAction('dig', finish);
+    this.scene.time.delayedCall(1000, finish);
     // safety: never leave the emitter running
     this.scene.time.delayedCall(900, () => dirt.stop());
     this.scene.time.delayedCall(2000, () => dirt.destroy());
