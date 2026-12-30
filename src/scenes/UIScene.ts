@@ -5,6 +5,7 @@ import { FONT } from '../config/gameConfig';
 import { bus, EV } from '../core/events';
 import { CHARACTER_ORDER, CHARACTERS, type CharacterId } from '../config/characters';
 import { TouchControls } from '../ui/TouchControls';
+import { safeSides } from '../ui/safeArea';
 import { drawHearts } from '../ui/Hearts';
 import type { GameScene, LevelResult } from './GameScene';
 
@@ -26,6 +27,8 @@ export class UIScene extends Phaser.Scene {
   private ending = false;
   private isTouch = false;
   private playable: CharacterId[] = [];
+  /** Top-left panels, kept clear of the notch. */
+  private corner!: Phaser.GameObjects.Container;
   private hearts = new Map<CharacterId, { g: Phaser.GameObjects.Graphics; name: Phaser.GameObjects.Text; dot: Phaser.GameObjects.Graphics; y: number }>();
 
   constructor() {
@@ -43,10 +46,12 @@ export class UIScene extends Phaser.Scene {
     this.overlay = undefined;
 
     // --- biscuit counter (top-left)
+    this.corner = this.add.container(safeSides(this).left, 0);
     const pill = this.add.graphics();
     pill.fillStyle(0x2b2340, 0.55).fillRoundedRect(16, 16, 190, 56, 28);
-    this.add.image(48, 44, 'biscuit').setScale(1.05);
+    const biscuit = this.add.image(48, 44, 'biscuit').setScale(1.05);
     this.biscuitText = this.add.text(78, 44, '0 / 0', { fontFamily: FONT, fontSize: '28px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0, 0.5);
+    this.corner.add([pill, biscuit, this.biscuitText]);
 
     // --- health: one row of hearts per character
     this.buildHealthPanel();
@@ -164,13 +169,16 @@ export class UIScene extends Phaser.Scene {
     const rowH = 34;
     const panel = this.add.graphics();
     panel.fillStyle(0x2b2340, 0.55).fillRoundedRect(16, 80, 190, this.playable.length * rowH + 12, 18);
+    this.corner.add(panel);
     this.playable.forEach((id, i) => {
       const y = 80 + 6 + i * rowH + rowH / 2;
       const def = CHARACTERS[id];
       const dot = this.add.graphics();
       dot.fillStyle(def.uiColor, 1).fillCircle(34, y, 8);
       const name = this.add.text(48, y, def.displayName, { fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0, 0.5);
-      this.hearts.set(id, { g: this.add.graphics(), name, dot, y });
+      const g = this.add.graphics();
+      this.corner.add([dot, name, g]);
+      this.hearts.set(id, { g, name, dot, y });
     });
   }
 
