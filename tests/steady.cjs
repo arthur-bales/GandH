@@ -15,6 +15,7 @@ const inject = () => {
     const STEP = 1000 / 60;
     g.loop.sleep();
     g.loop.wake = () => {};
+    g.loop._coolDown = 0; // the start-up phase of Phaser's own loop is over
     let t = g.loop.time || performance.now();
     let last = performance.now();
     let n = 0;
