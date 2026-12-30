@@ -247,14 +247,14 @@ Un niveau choisit son image avec `story.outroImage`. `story.outroLayout` ({x, y,
 
 `story.nextIntroImage` (niveau 3 : `story_level4`, `art/source/ui/story_level4.jpg`) ajoute une page illustrée (`storyPage` dans `src/ui/EndScreen.ts`) entre l'écran de fin et le niveau suivant : « Niveau suivant » ouvre la page, « Continuer » lance le niveau 4.
 
-## Niveau 4 — Le canapé de la discorde (boss : Poopy, la chihuahua)
+## Niveau 4 — Le canapé de la discorde (boss : Poupy, la chihuahua)
 
 `src/levels/level4.ts` : combat de boss dans le salon. Un seul écran à caméra fixe, avec un sol plat et des murs invisibles à gauche et à droite. Le canapé est un décor : les personnages passent devant.
 
 **Déroulé**
 
-1. Intro : Poopy est perchée sur le canapé (« Personne ne monte sur MON canapé ! »). Elle saute, Harley répond « Wouf ! », puis la barre « POOPY » apparaît et « COMBAT ! » s'affiche. L'intro se passe avec Espace ou B après une seconde.
-2. Combat : Poopy a 6 PV (`BOSS.maxHealth` dans `src/config/boss.ts`) et Harley ses 3 cœurs.
+1. Intro : Poupy est perchée sur le canapé (« Personne ne monte sur MON canapé ! »). Elle saute, Harley répond « Wouf ! », puis la barre « POUPY » apparaît et « COMBAT ! » s'affiche. L'intro se passe avec Espace ou B après une seconde.
+2. Combat : Poupy a 6 PV (`BOSS.maxHealth` dans `src/config/boss.ts`) et Harley ses 3 cœurs.
 3. Victoire : animation de mort, « Le salon est à nouveau à Harley ! », Harley remonte sur son canapé. Le niveau 4 est validé et un écran de fin illustré (`end_level4`) s'affiche. C'est le dernier niveau du jeu : pas de bouton « Niveau suivant », seulement « Rejouer » et « Menu principal ». Un niveau de boss qui définit `next` remet le bouton.
 4. Défaite : « Harley est K.O. ! ». « Réessayer » remet tout à zéro.
 
@@ -262,7 +262,7 @@ Un niveau choisit son image avec `story.outroImage`. `story.outroLayout` ({x, y,
 
 - ←/→ (ou les boutons ◀ ▶) pour bouger, Espace (ou SAUT) pour sauter.
 - B (ou ABOYER) pour attaquer : l'aboiement existant devient l'attaque.
-- Sauter sur la tête de Poopy compte aussi.
+- Sauter sur la tête de Poupy compte aussi.
 - Les coups ne portent que quand elle est vulnérable : essoufflée après une charge, après une morsure, ou pendant qu'elle fanfaronne. Sinon : « Même pas mal ! ».
 
 **IA** (`src/boss/ChihuahuaAI.ts`) : machine à états idle / approach / windup → charge → skid → recovery / biteWindup → bite → biteRecover / taunt / hurt / dead.

@@ -80,7 +80,7 @@ export class UIScene extends Phaser.Scene {
       .setOrigin(0, 1)
       .setVisible(!this.isTouch);
 
-    // notifications ("Biscuit caché trouvé !", "Rien à renifler ici…"): big pixel text in a framed box
+    // Notifications via le composant Toast
     this.toaster = new Toast(this, 150);
 
     this.touch = new TouchControls(this, this.isTouch);
@@ -301,7 +301,7 @@ export class UIScene extends Phaser.Scene {
         this.overlay = illustratedEndScreen(
           this,
           image,
-          [`Biscuits : ${r.collected} / ${r.total}`, `Temps : ${m}:${s}`],
+          [`Petits gâteaux : ${r.collected} / ${r.total}`, `Temps : ${m}:${s}`],
           [
             { label: 'Niveau suivant  ▶', primary: true, action: () => (def.next ? this.startLevel(def.next) : this.toast('Le prochain niveau arrive bientôt !')) },
             { label: 'Rejouer', action: () => this.restart() },
@@ -311,7 +311,11 @@ export class UIScene extends Phaser.Scene {
         );
         return;
       }
+<<<<<<< HEAD
+      this.overlay = this.panel(r.title ?? 'Niveau terminé !', [...(r.lines ?? []), `Petits gâteaux : ${r.collected} / ${r.total}`, `Temps : ${m}:${s}`], [
+=======
       this.overlay = pixelPanel(this, r.title ?? 'Niveau terminé !', [...(r.lines ?? []), `Biscuits : ${r.collected} / ${r.total}`, `Temps : ${m}:${s}`], [
+>>>>>>> origin/main
         { label: 'Niveau suivant  ▶', action: () => (def.next ? this.startLevel(def.next) : this.toast('Le prochain niveau arrive bientôt !')) },
         { label: 'Rejouer', action: () => this.restart() },
         { label: 'Menu principal', action: () => this.toTitle() },

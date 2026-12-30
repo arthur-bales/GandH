@@ -51,7 +51,7 @@ export const ARENA = {
 };
 
 export const BOSS = {
-  name: 'POOPY',
+  name: 'POUPY',
   maxHealth: 6,
   /** Second phase (angrier, faster, chains two charges) at or below this many points. */
   rageAt: 3,
